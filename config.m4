@@ -1,0 +1,105 @@
+dnl config.m4 for the ratchet extension: the PHP client for Ratchet Server.
+dnl
+dnl The extension wraps librr_client, the C client library of ratchet-server. A
+dnl `cmake --install` of the server puts its files in one prefix:
+dnl
+dnl   <prefix>/include/ratchet/client/rr_client.h
+dnl   <prefix>/lib/librr_client.{so,dylib}   (or lib64, per PHP_LIBDIR)
+dnl
+dnl DIR may also be a ratchet-server source folder that has been built: the
+dnl header is then in DIR/include and the library in DIR/build/src/client.
+dnl
+dnl The server installs no pkg-config file, so the prefix is found here.
+dnl
+dnl   phpize
+dnl   ./configure --with-ratchet[=DIR]
+dnl   make && make test
+
+PHP_ARG_WITH([ratchet],
+  [for Ratchet client support],
+  [AS_HELP_STRING([[--with-ratchet[=DIR]]],
+    [Include the Ratchet client. DIR is the install prefix of librr_client, or a built ratchet-server source folder])])
+
+dnl The lowest librr_client the extension builds against. The API of
+dnl librr_client is unstable until the wire format is frozen: raise these with
+dnl every change to rr_client.h that the extension uses.
+RATCHET_RRC_MIN_MAJOR=0
+RATCHET_RRC_MIN_MINOR=1
+
+if test "$PHP_RATCHET" != "no"; then
+  RATCHET_HEADER="ratchet/client/rr_client.h"
+
+  dnl Find the prefix: the one given, else the usual places.
+  if test "$PHP_RATCHET" != "yes"; then
+    RATCHET_SEARCH="$PHP_RATCHET"
+  else
+    RATCHET_SEARCH="/usr/local /usr /opt/homebrew /opt/local"
+  fi
+
+  AC_MSG_CHECKING([for $RATCHET_HEADER])
+  RATCHET_DIR=
+  for i in $RATCHET_SEARCH; do
+    if test -r "$i/include/$RATCHET_HEADER"; then
+      dnl Absolute, so the -L flag and the rpath work from any folder.
+      RATCHET_DIR=`cd "$i" && pwd`
+      break
+    fi
+  done
+
+  if test -z "$RATCHET_DIR"; then
+    AC_MSG_RESULT([not found])
+    AC_MSG_ERROR([Cannot find $RATCHET_HEADER. Install librr_client from ratchet-server (cmake --install) and pass its prefix: --with-ratchet=DIR])
+  fi
+  AC_MSG_RESULT([found in $RATCHET_DIR])
+
+  dnl The library is in lib, or in lib64 on some Linux systems. In a server
+  dnl source folder it is in build/src/client.
+  RATCHET_LIBDIR=
+  for l in $PHP_LIBDIR lib lib64 build/src/client; do
+    if test -r "$RATCHET_DIR/$l/librr_client.$SHLIB_SUFFIX_NAME" ||
+       test -r "$RATCHET_DIR/$l/librr_client.so" ||
+       test -r "$RATCHET_DIR/$l/librr_client.dylib"; then
+      RATCHET_LIBDIR="$RATCHET_DIR/$l"
+      break
+    fi
+  done
+
+  if test -z "$RATCHET_LIBDIR"; then
+    AC_MSG_ERROR([Found $RATCHET_HEADER in $RATCHET_DIR/include but no librr_client in $RATCHET_DIR/lib, $RATCHET_DIR/lib64 or $RATCHET_DIR/build/src/client (build the server first)])
+  fi
+
+  dnl The header must be new enough.
+  AC_MSG_CHECKING([for librr_client >= $RATCHET_RRC_MIN_MAJOR.$RATCHET_RRC_MIN_MINOR])
+  old_CPPFLAGS=$CPPFLAGS
+  CPPFLAGS="$CPPFLAGS -I$RATCHET_DIR/include"
+  AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
+#include <$RATCHET_HEADER>
+#if !defined(RRC_VERSION_MAJOR) || !defined(RRC_VERSION_MINOR)
+# error no version
+#elif RRC_VERSION_MAJOR != $RATCHET_RRC_MIN_MAJOR || RRC_VERSION_MINOR < $RATCHET_RRC_MIN_MINOR
+# error too old
+#endif
+  ]], [])],
+    [AC_MSG_RESULT([yes])],
+    [AC_MSG_RESULT([no])
+     AC_MSG_ERROR([librr_client in $RATCHET_DIR is not compatible: the extension needs version $RATCHET_RRC_MIN_MAJOR.x with x >= $RATCHET_RRC_MIN_MINOR])])
+  CPPFLAGS=$old_CPPFLAGS
+
+  dnl The library must link: rrc_connect is the entry point of every connection.
+  PHP_CHECK_LIBRARY([rr_client], [rrc_connect],
+    [
+      PHP_ADD_INCLUDE([$RATCHET_DIR/include])
+      PHP_ADD_LIBRARY_WITH_PATH([rr_client], [$RATCHET_LIBDIR], [RATCHET_SHARED_LIBADD])
+      AC_DEFINE([HAVE_RATCHET], [1], [Have the Ratchet client library])
+    ],
+    [AC_MSG_ERROR([librr_client in $RATCHET_LIBDIR does not link (no rrc_connect). Check that it was built for this architecture.])],
+    [-L$RATCHET_LIBDIR])
+
+  PHP_SUBST([RATCHET_SHARED_LIBADD])
+
+  dnl The library and the server are C11: the extension is too.
+  PHP_NEW_EXTENSION([ratchet],
+    [ratchet.c],
+    [$ext_shared],,
+    [-std=c11 -DZEND_ENABLE_STATIC_TSRMLS_CACHE=1])
+fi
