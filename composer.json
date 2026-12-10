@@ -1,0 +1,21 @@
+{
+    "name": "ratchetrelay/ratchet-client",
+    "type": "php-ext",
+    "description": "The PHP client for Ratchet Server, built on librr_client.",
+    "license": "Apache-2.0",
+    "homepage": "https://ratchetrelay.com",
+    "require": {
+        "php": ">=8.6,<8.7"
+    },
+    "php-ext": {
+        "extension-name": "ratchet",
+        "os-families-exclude": ["windows"],
+        "configure-options": [
+            {
+                "name": "with-ratchet",
+                "description": "The install prefix of librr_client, or a built ratchet-server source folder. Without a value the usual prefixes are searched",
+                "needs-value": true
+            }
+        ]
+    }
+}
