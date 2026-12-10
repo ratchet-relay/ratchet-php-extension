@@ -285,19 +285,6 @@ ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchemas, __construct)
 	ZEND_PARSE_PARAMETERS_NONE();
 }
 
-ZEND_METHOD(RatchetRelay_Admin_Extensions, protobuf)
-{
-	ZEND_PARSE_PARAMETERS_NONE();
-
-	zend_object *client = ratchet_service_client(ZEND_THIS);
-
-	if (client == NULL) {
-		RETURN_THROWS();
-	}
-
-	ratchet_service_new(return_value, ratchet_ce_protobuf_schemas, client);
-}
-
 static bool topic_check(const zend_string *topic)
 {
 	if (ZSTR_LEN(topic) == 0 || ZSTR_LEN(topic) > RRC_TOPIC_NAME_MAX) {
@@ -716,21 +703,6 @@ ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchemas, retire)
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchemas, purge)
 {
 	schemas_change(INTERNAL_FUNCTION_PARAM_PASSTHRU, "purge");
-}
-
-ZEND_METHOD(RatchetRelay_Extension_Protobuf_SchemaVersion, __construct)
-{
-	ratchet_value_construct(INTERNAL_FUNCTION_PARAM_PASSTHRU);
-}
-
-ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchema, __construct)
-{
-	ratchet_value_construct(INTERNAL_FUNCTION_PARAM_PASSTHRU);
-}
-
-ZEND_METHOD(RatchetRelay_Extension_Protobuf_MessageViolation, __construct)
-{
-	ratchet_value_construct(INTERNAL_FUNCTION_PARAM_PASSTHRU);
 }
 
 /* A schema compiled in this process */

@@ -6,7 +6,11 @@ ratchet
 <?php
 $ext = new ReflectionExtension('ratchet');
 var_dump(count($ext->getFunctions()));
+/* Two classes are there only in a build with --enable-ratchet-protobuf: both or none. */
+$optional = ['RatchetRelay\\Extension\\Protobuf\\CompiledSchema', 'RatchetRelay\\Extension\\Protobuf\\ProtobufSchemas'];
 $names = array_keys($ext->getClasses());
+var_dump(in_array(count(array_intersect($names, $optional)), [0, 2], true));
+$names = array_diff($names, $optional);
 sort($names);
 echo implode("\n", $names), "\n";
 
@@ -21,6 +25,7 @@ var_dump(ini_get('ratchet.persistent'), ini_get('ratchet.max_persistent'));
 ?>
 --EXPECT--
 int(0)
+bool(true)
 RatchetRelay\Admin\AclAction
 RatchetRelay\Admin\AclChange
 RatchetRelay\Admin\AclRule
@@ -79,10 +84,8 @@ RatchetRelay\Exception\SchemaCompileException
 RatchetRelay\Exception\ServerException
 RatchetRelay\Exception\StaleVersionException
 RatchetRelay\Exception\TlsException
-RatchetRelay\Extension\Protobuf\CompiledSchema
 RatchetRelay\Extension\Protobuf\MessageViolation
 RatchetRelay\Extension\Protobuf\ProtobufSchema
-RatchetRelay\Extension\Protobuf\ProtobufSchemas
 RatchetRelay\Extension\Protobuf\ProtobufSchemasInterface
 RatchetRelay\Extension\Protobuf\SchemaState
 RatchetRelay\Extension\Protobuf\SchemaVersion

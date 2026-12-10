@@ -170,14 +170,23 @@ static PHP_MINIT_FUNCTION(ratchet)
 
 	ratchet_ce_schema_state = register_class_RatchetRelay_Extension_Protobuf_SchemaState();
 	ratchet_ce_violation_code = register_class_RatchetRelay_Extension_Protobuf_ViolationCode();
-	ratchet_ce_protobuf_schemas = register_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas(
-	    register_class_RatchetRelay_Extension_Protobuf_ProtobufSchemasInterface());
+	/* The interface and the values are in every build; the two classes that use
+	   librr_protobuf only with --enable-ratchet-protobuf. */
+	zend_class_entry *schemas_interface =
+	    register_class_RatchetRelay_Extension_Protobuf_ProtobufSchemasInterface();
+
 	ratchet_ce_schema_version = register_class_RatchetRelay_Extension_Protobuf_SchemaVersion();
 	ratchet_ce_protobuf_schema = register_class_RatchetRelay_Extension_Protobuf_ProtobufSchema();
-	ratchet_ce_compiled_schema = register_class_RatchetRelay_Extension_Protobuf_CompiledSchema();
 	ratchet_ce_message_violation =
 	    register_class_RatchetRelay_Extension_Protobuf_MessageViolation();
+#ifdef HAVE_RATCHET_PROTOBUF
+	ratchet_ce_protobuf_schemas =
+	    register_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas(schemas_interface);
+	ratchet_ce_compiled_schema = register_class_RatchetRelay_Extension_Protobuf_CompiledSchema();
 	ratchet_protobuf_minit();
+#else
+	(void) schemas_interface;
+#endif
 
 	ratchet_ce_wait_for = register_class_RatchetRelay_Cluster_WaitFor();
 	ratchet_ce_health_state = register_class_RatchetRelay_Cluster_HealthState();

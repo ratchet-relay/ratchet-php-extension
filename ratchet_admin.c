@@ -1397,3 +1397,21 @@ ZEND_METHOD(RatchetRelay_Admin_Extensions, call)
 
 	rrc_ext_free(reply);
 }
+
+ZEND_METHOD(RatchetRelay_Admin_Extensions, protobuf)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+
+#ifdef HAVE_RATCHET_PROTOBUF
+	zend_object *client = ratchet_service_client(ZEND_THIS);
+
+	if (client == NULL) {
+		RETURN_THROWS();
+	}
+
+	ratchet_service_new(return_value, ratchet_ce_protobuf_schemas, client);
+#else
+	zend_throw_error(NULL, "The ratchet extension was built without protobuf support: build it "
+	                       "with --enable-ratchet-protobuf");
+#endif
+}

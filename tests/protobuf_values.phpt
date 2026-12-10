@@ -2,6 +2,12 @@
 Protobuf: compile a schema and validate messages without a server, the values and a fake
 --EXTENSIONS--
 ratchet
+--SKIPIF--
+<?php
+if (!class_exists(RatchetRelay\Extension\Protobuf\CompiledSchema::class)) {
+    die('skip built without protobuf');
+}
+?>
 --FILE--
 <?php
 use RatchetRelay\Exception\{ExtensionCommandException, RatchetException, SchemaCompileException};

@@ -1032,7 +1032,12 @@ namespace RatchetRelay\Admin {
             string $body = '',
         ): ExtensionReply;
 
-        /** The schemas of the rr_protobuf extension, with typed calls. */
+        /**
+         * The schemas of the rr_protobuf extension, with typed calls.
+         *
+         * @throws \Error when the extension was built without --enable-ratchet-protobuf: the
+         *         classes ProtobufSchemas and CompiledSchema are then not there
+         */
         public function protobuf(): \RatchetRelay\Extension\Protobuf\ProtobufSchemasInterface;
     }
 
@@ -1839,8 +1844,10 @@ namespace RatchetRelay\Extension\Protobuf {
         public function compileAccepted(string $topic): ?CompiledSchema;
     }
 
+#ifdef HAVE_RATCHET_PROTOBUF
     /**
      * The ProtobufSchemasInterface of a client: every call uses the connection of that client.
+     * Only in an extension that was built with --enable-ratchet-protobuf.
      *
      * @strict-properties
      * @not-serializable
@@ -1867,6 +1874,7 @@ namespace RatchetRelay\Extension\Protobuf {
 
         public function compileAccepted(string $topic): ?CompiledSchema {}
     }
+#endif
 
     /** The state of a version of a schema. */
     enum SchemaState
@@ -1914,9 +1922,10 @@ namespace RatchetRelay\Extension\Protobuf {
         public function __construct(int $version, SchemaState $state, string $rootMessage, array $files) {}
     }
 
+#ifdef HAVE_RATCHET_PROTOBUF
     /**
      * A schema that was compiled in this process, with the compiler of the rr_protobuf extension:
-     * no server is asked. It checks a schema before it is registered, and a message before it is
+     * no server is asked. Only in an extension that was built with --enable-ratchet-protobuf. It checks a schema before it is registered, and a message before it is
      * published.
      *
      * compile() makes one version. The server accepts a message that is valid for any version of
@@ -1976,6 +1985,7 @@ namespace RatchetRelay\Extension\Protobuf {
          */
         public function validate(string $message): ?MessageViolation {}
     }
+#endif
 
     /** Why a message is not valid for a schema. */
     enum ViolationCode

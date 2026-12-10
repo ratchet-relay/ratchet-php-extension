@@ -4,6 +4,9 @@ Protobuf: register, list, show, deprecate, retire and purge schemas of a topic
 ratchet
 --SKIPIF--
 <?php
+if (!class_exists(RatchetRelay\Extension\Protobuf\CompiledSchema::class)) {
+    die('skip built without protobuf');
+}
 require __DIR__ . '/server.inc';
 ratchet_test_skip();
 ?>

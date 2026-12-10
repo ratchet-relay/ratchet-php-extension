@@ -1,5 +1,5 @@
 /* This is a generated file, edit ratchet.stub.php instead.
- * Stub hash: 7bc04712df79a016ed0507af44c1abfcabad4663 */
+ * Stub hash: d05d132eae43ba794fee01589d4dbd7d64bce8ab */
 
 #include "zend_enum.h"
 
@@ -561,23 +561,44 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Extension_Prot
 	ZEND_ARG_TYPE_INFO(0, topic, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
-#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas___construct arginfo_class_RatchetRelay_Messaging_MessageId___construct
+#if defined(HAVE_RATCHET_PROTOBUF)
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas___construct, 0, 0, 0)
+ZEND_END_ARG_INFO()
 
-#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_register arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemasInterface_register
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_register, 0, 3, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, topic, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, rootMessage, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, files, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
 
-#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_registerFiles arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemasInterface_registerFiles
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_registerFiles, 0, 3, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, topic, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, rootMessage, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, paths, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
 
-#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_list arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemasInterface_list
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_list, 0, 1, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, topic, IS_STRING, 0)
+ZEND_END_ARG_INFO()
 
-#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_show arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemasInterface_show
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_show, 0, 1, RatchetRelay\\Extension\\Protobuf\\ProtobufSchema, 1)
+	ZEND_ARG_TYPE_INFO(0, topic, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, version, IS_LONG, 1, "null")
+ZEND_END_ARG_INFO()
 
-#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_deprecate arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemasInterface_deprecate
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_deprecate, 0, 2, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, topic, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, version, IS_LONG, 0)
+ZEND_END_ARG_INFO()
 
-#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_retire arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemasInterface_deprecate
+#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_retire arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_deprecate
 
-#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_purge arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemasInterface_deprecate
+#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_purge arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_deprecate
 
-#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_compileAccepted arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemasInterface_compileAccepted
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_compileAccepted, 0, 1, RatchetRelay\\Extension\\Protobuf\\CompiledSchema, 1)
+	ZEND_ARG_TYPE_INFO(0, topic, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+#endif
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Extension_Protobuf_SchemaVersion___construct, 0, 0, 2)
 	ZEND_ARG_TYPE_INFO(0, version, IS_LONG, 0)
@@ -591,7 +612,8 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSch
 	ZEND_ARG_TYPE_INFO(0, files, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
 
-#define arginfo_class_RatchetRelay_Extension_Protobuf_CompiledSchema___construct arginfo_class_RatchetRelay_Messaging_MessageId___construct
+#if defined(HAVE_RATCHET_PROTOBUF)
+#define arginfo_class_RatchetRelay_Extension_Protobuf_CompiledSchema___construct arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas___construct
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Extension_Protobuf_CompiledSchema_compile, 0, 2, RatchetRelay\\Extension\\Protobuf\\CompiledSchema, 0)
 	ZEND_ARG_TYPE_INFO(0, rootMessage, IS_STRING, 0)
@@ -610,6 +632,7 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Extension_Protobuf_CompiledSchema_validate, 0, 1, RatchetRelay\\Extension\\Protobuf\\MessageViolation, 1)
 	ZEND_ARG_TYPE_INFO(0, message, IS_STRING, 0)
 ZEND_END_ARG_INFO()
+#endif
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Extension_Protobuf_MessageViolation___construct, 0, 0, 5)
 	ZEND_ARG_OBJ_INFO(0, code, RatchetRelay\\Extension\\Protobuf\\ViolationCode, 0)
@@ -793,6 +816,7 @@ ZEND_METHOD(RatchetRelay_Cluster_ClusterSettings, __construct);
 ZEND_METHOD(RatchetRelay_Cluster_ClusterSettings, defaults);
 ZEND_METHOD(RatchetRelay_Cluster_ClusterFounder, __construct);
 ZEND_METHOD(RatchetRelay_Cluster_ClusterFounder, found);
+#if defined(HAVE_RATCHET_PROTOBUF)
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchemas, __construct);
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchemas, register);
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchemas, registerFiles);
@@ -802,13 +826,16 @@ ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchemas, deprecate);
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchemas, retire);
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchemas, purge);
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchemas, compileAccepted);
+#endif
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_SchemaVersion, __construct);
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchema, __construct);
+#if defined(HAVE_RATCHET_PROTOBUF)
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_CompiledSchema, __construct);
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_CompiledSchema, compile);
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_CompiledSchema, compileFiles);
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_CompiledSchema, compileVersions);
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_CompiledSchema, validate);
+#endif
 ZEND_METHOD(RatchetRelay_Extension_Protobuf_MessageViolation, __construct);
 ZEND_METHOD(RatchetRelay_Exception_ConnectionException, isRetryable);
 ZEND_METHOD(RatchetRelay_Exception_TlsException, isRetryable);
@@ -1357,6 +1384,7 @@ static const zend_function_entry class_RatchetRelay_Extension_Protobuf_ProtobufS
 	ZEND_FE_END
 };
 
+#if defined(HAVE_RATCHET_PROTOBUF)
 static const zend_function_entry class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_methods[] = {
 	ZEND_ME(RatchetRelay_Extension_Protobuf_ProtobufSchemas, __construct, arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas___construct, ZEND_ACC_PRIVATE)
 	ZEND_ME(RatchetRelay_Extension_Protobuf_ProtobufSchemas, register, arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_register, ZEND_ACC_PUBLIC)
@@ -1369,6 +1397,7 @@ static const zend_function_entry class_RatchetRelay_Extension_Protobuf_ProtobufS
 	ZEND_ME(RatchetRelay_Extension_Protobuf_ProtobufSchemas, compileAccepted, arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas_compileAccepted, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
+#endif
 
 static const zend_function_entry class_RatchetRelay_Extension_Protobuf_SchemaVersion_methods[] = {
 	ZEND_ME(RatchetRelay_Extension_Protobuf_SchemaVersion, __construct, arginfo_class_RatchetRelay_Extension_Protobuf_SchemaVersion___construct, ZEND_ACC_PUBLIC)
@@ -1380,6 +1409,7 @@ static const zend_function_entry class_RatchetRelay_Extension_Protobuf_ProtobufS
 	ZEND_FE_END
 };
 
+#if defined(HAVE_RATCHET_PROTOBUF)
 static const zend_function_entry class_RatchetRelay_Extension_Protobuf_CompiledSchema_methods[] = {
 	ZEND_ME(RatchetRelay_Extension_Protobuf_CompiledSchema, __construct, arginfo_class_RatchetRelay_Extension_Protobuf_CompiledSchema___construct, ZEND_ACC_PRIVATE)
 	ZEND_ME(RatchetRelay_Extension_Protobuf_CompiledSchema, compile, arginfo_class_RatchetRelay_Extension_Protobuf_CompiledSchema_compile, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
@@ -1388,6 +1418,7 @@ static const zend_function_entry class_RatchetRelay_Extension_Protobuf_CompiledS
 	ZEND_ME(RatchetRelay_Extension_Protobuf_CompiledSchema, validate, arginfo_class_RatchetRelay_Extension_Protobuf_CompiledSchema_validate, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
+#endif
 
 static const zend_function_entry class_RatchetRelay_Extension_Protobuf_MessageViolation_methods[] = {
 	ZEND_ME(RatchetRelay_Extension_Protobuf_MessageViolation, __construct, arginfo_class_RatchetRelay_Extension_Protobuf_MessageViolation___construct, ZEND_ACC_PUBLIC)
@@ -3077,6 +3108,7 @@ static zend_class_entry *register_class_RatchetRelay_Extension_Protobuf_Protobuf
 	return class_entry;
 }
 
+#if defined(HAVE_RATCHET_PROTOBUF)
 static zend_class_entry *register_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas(zend_class_entry *class_entry_RatchetRelay_Extension_Protobuf_ProtobufSchemasInterface)
 {
 	zend_class_entry ce, *class_entry;
@@ -3099,6 +3131,7 @@ static zend_class_entry *register_class_RatchetRelay_Extension_Protobuf_Protobuf
 
 	return class_entry;
 }
+#endif
 
 static zend_class_entry *register_class_RatchetRelay_Extension_Protobuf_SchemaState(void)
 {
@@ -3181,6 +3214,7 @@ static zend_class_entry *register_class_RatchetRelay_Extension_Protobuf_Protobuf
 	return class_entry;
 }
 
+#if defined(HAVE_RATCHET_PROTOBUF)
 static zend_class_entry *register_class_RatchetRelay_Extension_Protobuf_CompiledSchema(void)
 {
 	zend_class_entry ce, *class_entry;
@@ -3207,6 +3241,7 @@ static zend_class_entry *register_class_RatchetRelay_Extension_Protobuf_Compiled
 
 	return class_entry;
 }
+#endif
 
 static zend_class_entry *register_class_RatchetRelay_Extension_Protobuf_ViolationCode(void)
 {

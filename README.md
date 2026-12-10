@@ -15,8 +15,9 @@ Not built yet: transactions, subscriptions and the cluster calls. The API may st
 
 ## What you need
 
-A running Ratchet Server, and `librr_client` and `librr_protobuf` from the same server on the
-machine that builds and runs PHP. `librr_client` needs OpenSSL 3.5 or later.
+A running Ratchet Server, and `librr_client` from the same server on the machine that builds and
+runs PHP. `librr_client` needs OpenSSL 3.5 or later. The [protobuf schema classes](#protobuf-schemas)
+are optional and also need `librr_protobuf` from that server.
 
 The client always uses TLS 1.3 with a client certificate, so it needs:
 
@@ -34,16 +35,16 @@ topics, monitor to read health and the node list.
 
 ## Install
 
-Build the server first, so that `librr_client` and `librr_protobuf` exist:
+Build the server first, so that `librr_client` exists:
 
 ```sh
 git clone https://github.com/ratchet-relay/ratchet-server
 cmake -S ratchet-server -B ratchet-server/build -DCMAKE_BUILD_TYPE=Release
-cmake --build ratchet-server/build --target rr_client rr_protobuf_lib
+cmake --build ratchet-server/build --target rr_client
 ```
 
 Then build the extension. `--with-ratchet` takes a built ratchet-server source folder, or the
-prefix the two libraries are installed in:
+prefix of an installed `librr_client`:
 
 ```sh
 phpize
@@ -63,6 +64,9 @@ pie install 'ratchetrelay/ratchet-client:*@dev' --with-ratchet=/path/to/ratchet-
 ```
 
 PIE does not install `librr_client` or `librr_protobuf`.
+
+For the protobuf schema classes, also build the server target `rr_protobuf_lib` and add
+`--enable-ratchet-protobuf` to `./configure` or to `pie install`.
 
 ## Example
 
@@ -160,6 +164,12 @@ the nodes whose data folders must be wiped before you found again.
 
 A topic with the `rr_protobuf` extension accepts only messages that are valid for a schema of the
 topic.
+
+The classes `ProtobufSchemas` and `CompiledSchema` use `librr_protobuf` and are built only with
+`--enable-ratchet-protobuf`. Without it the extension needs `librr_client` alone,
+`extensions()->protobuf()` throws an `\Error`, and `class_exists(CompiledSchema::class)` is false.
+The interface, the values and the exceptions are in every build, so code that takes
+`ProtobufSchemasInterface` and its tests with a fake work either way.
 
 ```php
 <?php
@@ -294,7 +304,9 @@ make test
 scripts/local-rrd.sh stop /tmp/rrd
 ```
 
-It needs `rrd`, `rr_topic`, `rr_acl` and the `rr_protobuf` extension built in that folder. Without a server the tests that need
+It needs `rrd`, `rr_topic` and `rr_acl` built in that folder, and for the protobuf tests the
+targets `rr_protobuf_lib` and `rr_protobuf` and an extension built with
+`--enable-ratchet-protobuf`. Each kind of build skips the two tests that are for the other. Without a server the tests that need
 one are skipped.
 
 `tests/cluster_found.phpt` founds a cluster of its own: it starts five more servers in the same

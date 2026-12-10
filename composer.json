@@ -9,12 +9,18 @@
     },
     "php-ext": {
         "extension-name": "ratchet",
-        "os-families-exclude": ["windows"],
+        "os-families-exclude": [
+            "windows"
+        ],
         "configure-options": [
             {
                 "name": "with-ratchet",
                 "description": "The install prefix of librr_client, or a built ratchet-server source folder. Without a value the usual prefixes are searched",
                 "needs-value": true
+            },
+            {
+                "name": "enable-ratchet-protobuf",
+                "description": "Build the protobuf schema classes ProtobufSchemas and CompiledSchema. They need librr_protobuf of the same server next to librr_client"
             }
         ]
     }
