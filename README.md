@@ -320,7 +320,8 @@ php "$(php-config --prefix)/lib/php/build/gen_stub.php" -f ratchet.stub.php
 ```
 
 CI builds and tests every supported PHP version against the server commit in
-`.github/ratchet-server.ref`.
+`.github/ratchet-server.ref`, and installs the extension with PIE, with and without
+`--enable-ratchet-protobuf`.
 
 ## License
 
