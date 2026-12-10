@@ -5,7 +5,7 @@
     "license": "Apache-2.0",
     "homepage": "https://ratchetrelay.com",
     "require": {
-        "php": ">=8.6,<8.7"
+        "php": ">=8.3,<8.7"
     },
     "php-ext": {
         "extension-name": "ratchet",

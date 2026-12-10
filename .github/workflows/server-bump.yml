@@ -1,0 +1,136 @@
+# Opens (or updates) one pull request that moves .github/ratchet-server.ref to the server's main.
+# The server repo sends repository_dispatch "ratchet-server-pushed" on every push to main; this
+# can also be run by hand. The pull request goes through CI, which builds the extension against
+# that commit and runs every test, so a server change that breaks the extension does not land.
+#
+# A failure of this workflow itself (before any pull request exists, so no check reports it) opens
+# an issue labelled server-bump in this repo: "report" runs after "bump" with only issues: write.
+# While such an issue is open, a later failure comments on it instead of opening another, and the
+# next bump run that passes closes it. A canceled run reports nothing.
+name: Bump ratchet-server
+
+on:
+  repository_dispatch:
+    types: [ratchet-server-pushed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-bump
+  cancel-in-progress: false
+
+env:
+  BRANCH: bot/ratchet-server
+  REF_FILE: .github/ratchet-server.ref
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          # Not github.token: a pull request it pushes or opens starts no workflow, so the
+          # required check would never run.
+          token: ${{ secrets.RATCHET_CI_TOKEN }}
+
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ secrets.RATCHET_CI_TOKEN }}
+        run: |
+          old=$(tr -d '[:space:]' < "$REF_FILE")
+          # Read main now rather than trusting the payload: dispatches can arrive out of order.
+          new=$(gh api repos/ratchet-relay/ratchet-server/commits/main --jq .sha)
+          if [[ "$old" == "$new" ]]; then
+            echo "::notice::already at ratchet-server ${new:0:7}"
+            exit 0
+          fi
+
+          # A rewritten server history leaves the old ref with no common ancestor: compare fails.
+          if compare=$(gh api "repos/ratchet-relay/ratchet-server/compare/$old...$new" 2>/dev/null); then
+            commits=$(jq -r '.commits[] | "- `\(.sha[0:7])` \(.commit.message | split("\n")[0])"' <<< "$compare")
+            # The extension is built on this header: a change to it is the one to read.
+            if jq -e '.files[]? | select(.filename == "include/ratchet/client/rr_client.h")' <<< "$compare" > /dev/null; then
+              changes='**`rr_client.h` changed**: read the change before merging, and check `RATCHET_RRC_MIN_MINOR` in `config.m4`.'
+            else
+              changes='`rr_client.h` did not change.'
+            fi
+          else
+            commits="- none listed: \`${old:0:7}\` is not an ancestor of \`${new:0:7}\` (history rewritten?)"
+            changes='**The server history was rewritten**: compare `include/ratchet/client/rr_client.h` by hand.'
+          fi
+          title="Build and test against ratchet-server ${new:0:7}"
+          body=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
+            "Moves \`$REF_FILE\` from \`${old:0:7}\` to \`${new:0:7}\` ([compare](https://github.com/ratchet-relay/ratchet-server/compare/$old...$new))." \
+            "$changes" \
+            "Do not commit on this branch: every run rebuilds it from main and force-pushes. If a check fails, do the work in a pull request of its own that also moves \`$REF_FILE\`, then close this one." \
+            "Server commits:" \
+            "$commits")
+
+          printf '%s\n' "$new" > "$REF_FILE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C "$BRANCH"
+          git commit -am "$title"
+          git push --force origin "$BRANCH"
+
+          number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [[ -n "$number" ]]; then
+            gh pr edit "$number" --title "$title" --body "$body"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$title" --body "$body"
+          fi
+
+  report:
+    name: report the bump on an issue
+    needs: bump
+    if: ${{ always() && (needs.bump.result == 'failure' || needs.bump.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, comment on or close the server-bump issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.bump.result }}
+          EVENT: ${{ github.event_name }}
+          SERVER_SHA: ${{ github.event.client_payload.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          label=server-bump
+          open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
+
+          if [ "$RESULT" = success ]; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" --comment "A later bump run passed: $RUN_URL"
+            fi
+
+            exit 0
+          fi
+
+          if [ -n "$SERVER_SHA" ]; then
+            server="\`$SERVER_SHA\` (from the server's dispatch)"
+          else
+            server="none in the event ($EVENT): the run reads the server's main itself"
+          fi
+
+          {
+            echo "**Bump ratchet-server failed**: the bump pull request may be missing or out of date."
+            echo
+            echo "Server commit: $server"
+            echo
+            echo "Run: $RUN_URL"
+          } > report.md
+
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file report.md
+          else
+            gh label create "$label" --color D93F0B --force \
+              --description "A Bump ratchet-server run failed"
+            gh issue create --title "Server bump failed" --label "$label" --body-file report.md
+          fi

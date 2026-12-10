@@ -1,0 +1,180 @@
+# Ratchet PHP Extension
+
+The PHP client for [Ratchet Server](https://github.com/ratchet-relay/ratchet-server). It is a C
+extension named `ratchet` that wraps `librr_client`, the server's own client library, and speaks
+the Ratchet wire protocol over TLS 1.3 with a client certificate.
+
+- PHP 8.3 to 8.6, thread-safe or not. Linux and macOS; not Windows.
+- Classes only, in the `RatchetRelay` namespace. The extension adds no functions.
+- Publish messages. Administer topics, ACL rules and extension calls.
+- Persistent connections: a PHP worker keeps its connection between requests.
+- Interfaces for every service, so code that uses the client can be tested with fakes.
+
+Not built yet: transactions, subscriptions and the cluster calls. The API may still change before
+1.0, and so may `librr_client`: build the extension and the library from matching versions.
+
+## What you need
+
+A running Ratchet Server, and `librr_client` from the same server on the machine that builds and
+runs PHP. `librr_client` needs OpenSSL 3.5 or later.
+
+The client always uses TLS 1.3 with a client certificate, so it needs:
+
+- the address of one or more nodes (`host:port`). Any node can answer, because redirects find the
+  right one;
+- a client certificate and its key, as PEM files;
+- the CA certificate that signed the servers' certificates, as a PEM file;
+- the SPIFFE identity the servers must present, for example `spiffe://example.org/node/*`.
+
+The server's `rr_certgen` tool makes the certificates.
+
+The server denies by default. The certificate's identity is its SPIFFE ID, and ACL rules give that
+identity rights on topics: publish to send, consume to subscribe, admin to create, alter and drop
+topics, monitor to read health and the node list.
+
+## Install
+
+Build the server first, so that `librr_client` exists:
+
+```sh
+git clone https://github.com/ratchet-relay/ratchet-server
+cmake -S ratchet-server -B ratchet-server/build -DCMAKE_BUILD_TYPE=Release
+cmake --build ratchet-server/build --target rr_client
+```
+
+Then build the extension. `--with-ratchet` takes a built ratchet-server source folder, or the
+prefix of an installed `librr_client`:
+
+```sh
+phpize
+./configure --with-ratchet=/path/to/ratchet-server
+make
+make install
+```
+
+Add `extension=ratchet` to `php.ini`.
+
+The package is ready for [PIE](https://github.com/php/pie) as `ratchetrelay/ratchet-client`, with
+the same option: `pie install ratchetrelay/ratchet-client --with-ratchet=/path/to/ratchet-server`.
+It is not on Packagist yet. PIE does not install `librr_client`.
+
+## Example
+
+```php
+<?php
+use RatchetRelay\Client;
+use RatchetRelay\TlsConfig;
+use RatchetRelay\Messaging\Message;
+use RatchetRelay\Messaging\MessageId;
+use RatchetRelay\Messaging\PublishResult;
+
+$client = new Client(
+    nodes: ['rr1.example.org:7443', 'rr2.example.org:7443'],
+    tls: new TlsConfig('/etc/ratchet/client.pem', '/etc/ratchet/client.key', '/etc/ratchet/ca.pem'),
+    serverIdentity: 'spiffe://example.org/node/*',
+);
+
+// The id is the idempotency key: the same message sent twice is stored once.
+$result = $client->send('orders', new Message(MessageId::from('order-1001'), '{"total": 42}'));
+
+if ($result === PublishResult::Duplicate) {
+    // The topic already held this message.
+}
+```
+
+`send()` waits until the server has committed the message.
+
+### Administration
+
+```php
+<?php
+use RatchetRelay\Admin\AclAction;
+use RatchetRelay\Admin\AclChange;
+use RatchetRelay\Admin\Retention;
+use RatchetRelay\Admin\TopicChange;
+use RatchetRelay\Admin\TopicOptions;
+
+$admin = $client->admin();
+
+$topic = $admin->topics()->create('orders', new TopicOptions(
+    partitions: 1,
+    retention: Retention::ofMillis(7 * 86_400_000),
+));
+
+// A preview changes nothing and says what the change would remove.
+$impact = $admin->topics()->previewAlter(new TopicChange($topic, retention: Retention::ofMillis(3_600_000)));
+
+$acls = $admin->acls();
+$acls->change((new AclChange($acls->list()))
+    ->grant('spiffe://example.org/billing', 'orders', AclAction::Publish, AclAction::Consume));
+```
+
+A change carries the version it was read at. When the topic or the ACL table changed in between,
+the call throws `StaleVersionException`: read again and retry.
+
+## Errors
+
+| Exception | When |
+|---|---|
+| `\ValueError`, `\TypeError` | An argument is not valid. |
+| `\Error` | The client is closed. |
+| `RatchetRelay\Exception\ConnectionException` | No connection, or no reply: the outcome is unknown. |
+| `RatchetRelay\Exception\TlsException` | TLS failed, or the server's identity did not match. |
+| `RatchetRelay\Exception\ServerException` | The server refused. `errorCode` says why; `isRetryable()` says whether to try again. |
+| `RatchetRelay\Exception\RejectedException` | An extension of the topic refused the message. |
+| `RatchetRelay\Exception\StaleVersionException` | The topic or the ACL table changed since it was read. |
+
+All of the `RatchetRelay\Exception` classes extend `RatchetException`.
+
+## Connections
+
+With `persistent: true` (the default) a client takes its connection from a pool that the PHP
+process keeps, and gives it back when the client is closed or goes away. The pool is per process,
+and per thread in a thread-safe build.
+
+| ini entry | Default | Meaning |
+|---|---|---|
+| `ratchet.persistent` | `1` | `0` turns persistent connections off for every client. |
+| `ratchet.max_persistent` | `-1` | The most idle connections a process keeps. `-1` is no limit. |
+
+Both can be set only in `php.ini`.
+
+The server closes a connection that stays silent, and the extension runs no background thread to
+keep one alive. `send()` connects again and sends once more when a kept connection turns out to be
+closed, which is safe because of the message id. Administration calls are never sent twice: a
+connection that was idle is checked first.
+
+## Testing your code
+
+Type-hint the interfaces (`ClientInterface`, `Admin\AdminInterface`, `Admin\TopicsInterface`,
+`Admin\AclsInterface`, `Admin\ExtensionsInterface`) rather than the final classes, and pass a fake
+in a test. The values a service returns, such as `Admin\TopicInfo` and `Admin\AclTable`, have
+public constructors so that a fake can make them. `tests/admin_values.phpt` has a complete fake.
+
+## Developing
+
+`scripts/local-rrd.sh` starts a single-node server from a built ratchet-server folder, with new
+certificates, and prints the settings the tests read:
+
+```sh
+eval "$(scripts/local-rrd.sh start /path/to/ratchet-server /tmp/rrd)"
+make test
+scripts/local-rrd.sh stop /tmp/rrd
+```
+
+It needs `rrd`, `rr_topic` and `rr_acl` built in that folder. Without a server the tests that need
+one are skipped.
+
+`ratchet.stub.php` is the source of the API. After a change to it, regenerate `ratchet_arginfo.h`
+with the newest supported PHP:
+
+```sh
+php "$(php-config --prefix)/lib/php/build/gen_stub.php" -f ratchet.stub.php
+```
+
+CI builds and tests every supported PHP version against the server commit in
+`.github/ratchet-server.ref`.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

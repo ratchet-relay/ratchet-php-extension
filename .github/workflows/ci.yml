@@ -1,0 +1,217 @@
+# Every pull request, every merge queue run and every push to main builds the extension and runs
+# every test, on each PHP version the extension supports, against an rrd and a librr_client built
+# from the server commit in .github/ratchet-server.ref. "Bump ratchet-server" (server-bump.yml)
+# opens a pull request that moves that commit: the tests then show whether the extension still
+# builds and works against the new server. When that pull request fails, do the work in a pull
+# request of its own that also moves ratchet-server.ref: never commit on bot/ratchet-server, which
+# the bump rebuilds and force-pushes.
+#
+# The push to main fills the cache of the server build: a run restores caches of its own branch or
+# of main, never of another pull request or queue branch.
+#
+# The jobs:
+# - "build ratchet-server" builds rrd, librr_client and the tools once per server commit and keeps
+#   them in a cache. The server needs OpenSSL 3.5: Debian trixie has it, the Ubuntu runner does not.
+# - "test" runs in the official PHP images on trixie, so the extension finds the OpenSSL the
+#   library was linked against. Warnings are errors. A skipped test fails the job: the tests skip
+#   without a server, and a server that did not start must not pass as green.
+# - "generated header" regenerates ratchet_arginfo.h from ratchet.stub.php with the newest PHP and
+#   fails when it differs from the committed one.
+# - "composer.json" checks the package file that PIE and Packagist read.
+#
+# Make only "CI result" a required check (with "Require merge queue" on main): it passes when every
+# job passed, and its name is the same for a pull request and for the queue.
+#
+# When a PHP version is added: add it to the matrix of "test", move the image of "generated
+# header" to it, and raise the upper bound of "php" in composer.json.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  server:
+    name: build ratchet-server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: debian:trixie-slim
+    steps:
+      - name: Install packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build libssl-dev openssl ca-certificates git
+
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/ratchet-server.ref
+          sparse-checkout-cone-mode: false
+
+      - name: Read the server commit
+        id: ref
+        run: echo "sha=$(tr -d '[:space:]' < .github/ratchet-server.ref)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore a build of this commit
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ratchet-server.tar
+          # The word after trixie names the build: change it when the targets or the flags change.
+          key: ratchet-server-trixie-client-${{ steps.ref.outputs.sha }}
+
+      - name: Check out ratchet-server
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ratchet-relay/ratchet-server
+          ref: ${{ steps.ref.outputs.sha }}
+          path: ratchet-server
+
+      - name: Build rrd, librr_client and the tools
+        if: steps.cache.outputs.cache-hit != 'true'
+        # rr_certgen is a bash script that configure writes; it is not a build target. The tar
+        # keeps the layout of a built server folder, which is what --with-ratchet and
+        # scripts/local-rrd.sh take.
+        run: |
+          cmake -S ratchet-server -B ratchet-server/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build ratchet-server/build --target rrd rr_client rr_topic rr_acl
+          tar -cf ratchet-server.tar \
+            ratchet-server/include/ratchet/client \
+            ratchet-server/build/rrd \
+            ratchet-server/build/tools/rr_certgen \
+            ratchet-server/build/src/cli/rr_topic \
+            ratchet-server/build/src/cli/rr_acl \
+            ratchet-server/build/src/client/librr_client.so \
+            ratchet-server/build/src/client/librr_client.so.*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ratchet-server
+          path: ratchet-server.tar
+          retention-days: 1
+
+  test:
+    name: test (PHP ${{ matrix.php }})
+    needs: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Same Debian as the server build, so the library finds the OpenSSL it was linked against.
+    container: php:${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: "8.3"
+            image: 8.3-cli-trixie
+          - php: "8.4"
+            image: 8.4-cli-trixie
+          - php: "8.5"
+            image: 8.5-cli-trixie
+          - php: "8.6"
+            image: 8.6-cli-trixie
+          # A thread-safe build: the module globals and the connection pool are per thread there.
+          - php: "8.5, thread-safe"
+            image: 8.5-zts-trixie
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ratchet-server
+
+      - name: Unpack ratchet-server
+        # A missing file would skip the server tests or fail them far from the cause: check first.
+        run: |
+          tar -xf ratchet-server.tar
+          test -x ratchet-server/build/rrd
+          test -x ratchet-server/build/tools/rr_certgen
+          test -f ratchet-server/build/src/client/librr_client.so
+          test -f ratchet-server/include/ratchet/client/rr_client.h
+
+      - name: Show the PHP build
+        run: php -v
+
+      - name: Build the extension
+        run: |
+          phpize
+          ./configure --with-ratchet="$GITHUB_WORKSPACE/ratchet-server"
+          make -j"$(nproc)" CFLAGS="-g -O2 -Wall -Wextra -Wno-unused-parameter -Werror"
+
+      - name: Start rrd and run every test
+        run: |
+          set -o pipefail
+          settings=$(scripts/local-rrd.sh start "$GITHUB_WORKSPACE/ratchet-server" "$RUNNER_TEMP/rrd")
+          eval "$settings"
+          NO_INTERACTION=1 REPORT_EXIT_STATUS=1 make test TESTS="--show-diff tests" | tee "$RUNNER_TEMP/tests.log"
+
+          if grep -E '^SKIP ' "$RUNNER_TEMP/tests.log"; then
+            echo "::error::a test was skipped: every test must run here"
+            exit 1
+          fi
+
+      - name: Show the server log
+        if: failure()
+        run: |
+          cat "$RUNNER_TEMP/rrd/rrd.out" "$RUNNER_TEMP/rrd/data/rrd.log" 2>/dev/null || true
+
+      - name: Stop rrd
+        if: always()
+        run: scripts/local-rrd.sh stop "$RUNNER_TEMP/rrd" || true
+
+  stub:
+    name: generated header
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The generator of the newest PHP: an older one writes a different file.
+    container: php:8.6-cli-trixie
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Regenerate ratchet_arginfo.h and compare
+        # gen_stub.php downloads the parser it needs the first time it runs.
+        run: |
+          cp ratchet_arginfo.h "$RUNNER_TEMP/committed.h"
+          php "$(php-config --prefix)/lib/php/build/gen_stub.php" -f ratchet.stub.php > /dev/null
+
+          if ! diff -u "$RUNNER_TEMP/committed.h" ratchet_arginfo.h; then
+            echo "::error::ratchet_arginfo.h is not what ratchet.stub.php generates: run gen_stub.php and commit the result"
+            exit 1
+          fi
+
+  composer:
+    name: composer.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate composer.json
+        run: composer validate --strict --no-interaction
+
+  result:
+    name: CI result
+    if: always()
+    needs: [server, test, stub, composer]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when a job failed, was canceled or was skipped
+        if: >-
+          contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+          || contains(needs.*.result, 'skipped')
+        run: exit 1
