@@ -223,6 +223,50 @@ ZEND_METHOD(RatchetRelay_NodeAddress, __toString)
 
 /* ServerLimits */
 
+bool ratchet_node_address_read(zval *address, zend_string **host, zend_long *port)
+{
+	zval rv_host, rv_port;
+	zval *zh = zend_read_property(ratchet_ce_node_address, Z_OBJ_P(address), ZEND_STRL("host"), 0,
+	                              &rv_host);
+	zval *zp = zend_read_property(ratchet_ce_node_address, Z_OBJ_P(address), ZEND_STRL("port"), 0,
+	                              &rv_port);
+
+	if (EG(exception) || Z_TYPE_P(zh) != IS_STRING || Z_TYPE_P(zp) != IS_LONG) {
+		return false;
+	}
+
+	*host = Z_STR_P(zh);
+	*port = Z_LVAL_P(zp);
+	return true;
+}
+
+void ratchet_node_address_new(zval *rv, const char *host, uint16_t port)
+{
+	object_init_ex(rv, ratchet_ce_node_address);
+	zend_update_property_string(ratchet_ce_node_address, Z_OBJ_P(rv), ZEND_STRL("host"), host);
+	zend_update_property_long(ratchet_ce_node_address, Z_OBJ_P(rv), ZEND_STRL("port"), port);
+}
+
+bool ratchet_tls_files(zval *tls, zend_string **cert, zend_string **key, zend_string **ca)
+{
+	static const char *const names[] = {"certFile", "keyFile", "caFile"};
+	zend_string **out[] = {cert, key, ca};
+
+	for (int i = 0; i < 3; i++) {
+		zval rv;
+		zval *zv = zend_read_property(ratchet_ce_tls_config, Z_OBJ_P(tls), names[i],
+		                              strlen(names[i]), 0, &rv);
+
+		if (EG(exception) || Z_TYPE_P(zv) != IS_STRING) {
+			return false;
+		}
+
+		*out[i] = Z_STR_P(zv);
+	}
+
+	return true;
+}
+
 void ratchet_value_construct(INTERNAL_FUNCTION_PARAMETERS)
 {
 	zval *args = NULL;
