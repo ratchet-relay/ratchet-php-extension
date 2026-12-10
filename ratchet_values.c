@@ -610,3 +610,20 @@ ZEND_METHOD(RatchetRelay_Messaging_MessageId, equals)
 	RETURN_BOOL(memcmp(message_id_from(Z_OBJ_P(ZEND_THIS))->bytes,
 	                   message_id_from(Z_OBJ_P(other))->bytes, RRC_ID_BYTES) == 0);
 }
+
+/* The values of the protobuf schemas: a build without librr_protobuf has them too. */
+
+ZEND_METHOD(RatchetRelay_Extension_Protobuf_SchemaVersion, __construct)
+{
+	ratchet_value_construct(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
+
+ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchema, __construct)
+{
+	ratchet_value_construct(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}
+
+ZEND_METHOD(RatchetRelay_Extension_Protobuf_MessageViolation, __construct)
+{
+	ratchet_value_construct(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+}

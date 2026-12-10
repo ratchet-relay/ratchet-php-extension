@@ -73,7 +73,7 @@ jobs:
         with:
           path: ratchet-server.tar
           # The word after trixie names the build: change it when the targets or the flags change.
-          key: ratchet-server-trixie-client-${{ steps.ref.outputs.sha }}
+          key: ratchet-server-trixie-client-protobuf-${{ steps.ref.outputs.sha }}
 
       - name: Check out ratchet-server
         if: steps.cache.outputs.cache-hit != 'true'
@@ -83,16 +83,22 @@ jobs:
           ref: ${{ steps.ref.outputs.sha }}
           path: ratchet-server
 
-      - name: Build rrd, librr_client and the tools
+      - name: Build rrd, librr_client, librr_protobuf and the tools
         if: steps.cache.outputs.cache-hit != 'true'
-        # rr_certgen is a bash script that configure writes; it is not a build target. The tar
-        # keeps the layout of a built server folder, which is what --with-ratchet and
-        # scripts/local-rrd.sh take.
+        # rr_certgen is a bash script that configure writes; it is not a build target. The
+        # extension is named by its file: the name rr_protobuf alone builds the tool of that
+        # name. The tar keeps the layout of a built server folder, which is what --with-ratchet
+        # and scripts/local-rrd.sh take.
         run: |
           cmake -S ratchet-server -B ratchet-server/build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build ratchet-server/build --target rrd rr_client rr_topic rr_acl
+          cmake --build ratchet-server/build --target rrd rr_client rr_topic rr_acl \
+            rr_protobuf_lib src/extension/rr_protobuf/rr_protobuf.so
           tar -cf ratchet-server.tar \
             ratchet-server/include/ratchet/client \
+            ratchet-server/src/extension/rr_protobuf/*.h \
+            ratchet-server/build/src/extension/rr_protobuf/rr_protobuf.so \
+            ratchet-server/build/src/extension/rr_protobuf/librr_protobuf.so \
+            ratchet-server/build/src/extension/rr_protobuf/librr_protobuf.so.* \
             ratchet-server/build/rrd \
             ratchet-server/build/tools/rr_certgen \
             ratchet-server/build/src/cli/rr_topic \
@@ -119,15 +125,24 @@ jobs:
         include:
           - php: "8.3"
             image: 8.3-cli-trixie
+            protobuf: --enable-ratchet-protobuf
           - php: "8.4"
             image: 8.4-cli-trixie
+            protobuf: --enable-ratchet-protobuf
           - php: "8.5"
             image: 8.5-cli-trixie
+            protobuf: --enable-ratchet-protobuf
           - php: "8.6"
             image: 8.6-cli-trixie
+            protobuf: --enable-ratchet-protobuf
           # A thread-safe build: the module globals and the connection pool are per thread there.
           - php: "8.5, thread-safe"
             image: 8.5-zts-trixie
+            protobuf: --enable-ratchet-protobuf
+          # The default build: librr_client alone, without the classes that need librr_protobuf.
+          - php: "8.6, without protobuf"
+            image: 8.6-cli-trixie
+            protobuf: ""
     steps:
       - uses: actions/checkout@v4
 
@@ -143,6 +158,9 @@ jobs:
           test -x ratchet-server/build/tools/rr_certgen
           test -f ratchet-server/build/src/client/librr_client.so
           test -f ratchet-server/include/ratchet/client/rr_client.h
+          test -f ratchet-server/build/src/extension/rr_protobuf/librr_protobuf.so
+          test -f ratchet-server/build/src/extension/rr_protobuf/rr_protobuf.so
+          test -f ratchet-server/src/extension/rr_protobuf/rr_protobuf_blob.h
 
       - name: Show the PHP build
         run: php -v
@@ -150,8 +168,14 @@ jobs:
       - name: Build the extension
         run: |
           phpize
-          ./configure --with-ratchet="$GITHUB_WORKSPACE/ratchet-server"
+          ./configure --with-ratchet="$GITHUB_WORKSPACE/ratchet-server" ${{ matrix.protobuf }}
           make -j"$(nproc)" CFLAGS="-g -O2 -Wall -Wextra -Wno-unused-parameter -Werror"
+
+      - name: Check which server libraries the extension needs
+        # Without --enable-ratchet-protobuf it must load where only librr_client is installed.
+        run: |
+          needs=$(ldd modules/ratchet.so | grep -c librr_protobuf || true)
+          if [ -n "${{ matrix.protobuf }}" ]; then test "$needs" -eq 1; else test "$needs" -eq 0; fi
 
       - name: Start rrd and run every test
         run: |
@@ -160,8 +184,18 @@ jobs:
           eval "$settings"
           NO_INTERACTION=1 REPORT_EXIT_STATUS=1 make test TESTS="--show-diff tests" | tee "$RUNNER_TEMP/tests.log"
 
-          if grep -E '^SKIP ' "$RUNNER_TEMP/tests.log"; then
+          # The log has colors and carriage returns: a line of a test starts after them.
+          sed -e 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/tests.log" | tr '\r' '\n' > "$RUNNER_TEMP/tests.txt"
+
+          # Every test must run here, but for the two that are for the other kind of build.
+          if grep -E '^SKIP ' "$RUNNER_TEMP/tests.txt" | grep -v -E 'reason: built with(out)? protobuf'; then
             echo "::error::a test was skipped: every test must run here"
+            exit 1
+          fi
+
+          skipped=$(grep -c -E '^SKIP .*reason: built with(out)? protobuf' "$RUNNER_TEMP/tests.txt" || true)
+          if [ "$skipped" -ne 2 ]; then
+            echo "::error::$skipped tests were skipped for the kind of build: 2 are for the other kind"
             exit 1
           fi
 

@@ -49,6 +49,12 @@ run_node() {
 	port=$(free_port)
 
 	mkdir -p "$dir/tls" "$dir/data/extensions"
+
+	# The protobuf tests need rr_protobuf: every server loads it when it is built.
+	load=
+	if [ -r "$server/build/src/extension/rr_protobuf/rr_protobuf.so" ]; then
+		load="extension = $server/build/src/extension/rr_protobuf/rr_protobuf.so"
+	fi
 	"$certgen" node --host=127.0.0.1 --port="$port" --domain="$DOMAIN" --generate-key --name=node \
 		--out-dir="$dir/tls" --days=1 --ca-cert="$work/tls/nodes-ca.pem" \
 		--ca-key="$work/ca/nodes-ca.key" >/dev/null 2>&1
@@ -74,6 +80,7 @@ writer_threads = 1
 pin_threads = false
 [extensions]
 extension_path = extensions
+$load
 [logging]
 level = info
 format = text

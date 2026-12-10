@@ -7,6 +7,7 @@
  * Slice 1: connect, publish one message, the values and exceptions those need.
  * Slice 2: administration of topics, ACL rules and extensions.
  * Slice 3: the cluster: nodes, data groups, settings and founding.
+ * Slice 4: the schemas of the rr_protobuf extension, on the server and compiled in PHP.
  *
  * The legacy arginfo names 8.2, though 8.3 is the oldest PHP that is supported: with 80300 the
  * generator writes no methods of an interface for PHP 8.3.
@@ -1030,6 +1031,14 @@ namespace RatchetRelay\Admin {
             ?string $topic = null,
             string $body = '',
         ): ExtensionReply;
+
+        /**
+         * The schemas of the rr_protobuf extension, with typed calls.
+         *
+         * @throws \Error when the extension was built without --enable-ratchet-protobuf: the
+         *         classes ProtobufSchemas and CompiledSchema are then not there
+         */
+        public function protobuf(): \RatchetRelay\Extension\Protobuf\ProtobufSchemasInterface;
     }
 
     /**
@@ -1051,6 +1060,8 @@ namespace RatchetRelay\Admin {
             ?string $topic = null,
             string $body = '',
         ): ExtensionReply {}
+
+        public function protobuf(): \RatchetRelay\Extension\Protobuf\ProtobufSchemasInterface {}
     }
 
     /**
@@ -1736,6 +1747,307 @@ namespace RatchetRelay\Cluster {
     }
 }
 
+namespace RatchetRelay\Extension\Protobuf {
+
+    use RatchetRelay\Client;
+
+    /**
+     * The protobuf schemas of a topic, kept by the rr_protobuf extension, which must be enabled
+     * on the topic. Type-hint this, not ProtobufSchemas, so that a test can pass a fake.
+     *
+     * A topic has versions of its schema, numbered from 1. A published message must be valid for
+     * a version that is active or deprecated. Every call needs the admin right on the topic.
+     *
+     * Every method throws:
+     *
+     * @throws \RatchetRelay\Exception\ExtensionCommandException when the extension refuses: see
+     *         the CODE_ constants
+     * @throws \RatchetRelay\Exception\ServerException when the server refuses: ExtensionMissing
+     *         or ExtensionUnknownOp when the extension is not loaded or not enabled on the topic
+     * @throws \RatchetRelay\Exception\ConnectionException when no reply came
+     * @throws \ValueError for a topic name or a version number that cannot be one
+     */
+    interface ProtobufSchemasInterface
+    {
+        /** The request did not decode. */
+        public const int CODE_BAD_REQUEST = 1;
+
+        /** No such version. */
+        public const int CODE_NO_VERSION = 2;
+
+        /** The schema does not compile or breaks a rule, or the state of the version forbids it. */
+        public const int CODE_REFUSED = 3;
+
+        /** Another change came first: retry. */
+        public const int CODE_CONFLICT = 4;
+
+        /** Over a limit of the extension, such as the number of versions. */
+        public const int CODE_LIMIT = 5;
+
+        /** A failure inside the extension. */
+        public const int CODE_INTERNAL = 6;
+
+        /** The node does not lead: retry. */
+        public const int CODE_NOT_LEADER = 7;
+
+        /**
+         * Registers a new version of the schema, and returns its number.
+         *
+         * @param string $rootMessage the full name of the message a published value must be,
+         *        such as "shop.v1.Order"
+         * @param array<string, string> $files file name to proto3 text. The first file is the one
+         *        that declares the root message; the others are what it imports
+         * @throws \ValueError for no file, a file name that is not a string, or a bundle over
+         *         the limits of the extension (32 files, 256 KiB)
+         */
+        public function register(string $topic, string $rootMessage, array $files): int;
+
+        /**
+         * As register(), with the files read from disk and named by their base name.
+         *
+         * @param array<int, string> $paths the first is the file that declares the root message
+         * @throws \ValueError for a file that cannot be read, or two with the same base name
+         */
+        public function registerFiles(string $topic, string $rootMessage, array $paths): int;
+
+        /**
+         * Every version of the topic, oldest first. A purged version is listed as retired.
+         *
+         * @return array<int, SchemaVersion>
+         */
+        public function list(string $topic): array;
+
+        /**
+         * One version with its files: version $version, or the newest that is not retired when
+         * $version is null. Null when there is no such version, or when it was purged.
+         */
+        public function show(string $topic, ?int $version = null): ?ProtobufSchema;
+
+        /** Marks a version as deprecated: it still accepts messages. Does nothing when it is. */
+        public function deprecate(string $topic, int $version): void;
+
+        /** Retires a version: it accepts no message any more and cannot come back. */
+        public function retire(string $topic, int $version): void;
+
+        /** Deletes the text of a retired version. Its number stays taken. */
+        public function purge(string $topic, int $version): void;
+
+        /**
+         * Reads every version of the topic that is active or deprecated and compiles them into
+         * one CompiledSchema, as the extension does: its validate() says what the server
+         * accepts on the topic, until a version is registered or retired there. Null when the
+         * topic has no such version. One list request, then one show request per version.
+         *
+         * @throws \RatchetRelay\Exception\SchemaCompileException when the versions do not
+         *         compile here, which a server of another version may cause
+         */
+        public function compileAccepted(string $topic): ?CompiledSchema;
+    }
+
+#ifdef HAVE_RATCHET_PROTOBUF
+    /**
+     * The ProtobufSchemasInterface of a client: every call uses the connection of that client.
+     * Only in an extension that was built with --enable-ratchet-protobuf.
+     *
+     * @strict-properties
+     * @not-serializable
+     */
+    final class ProtobufSchemas implements ProtobufSchemasInterface
+    {
+        private readonly Client $client;
+
+        private function __construct() {}
+
+        public function register(string $topic, string $rootMessage, array $files): int {}
+
+        public function registerFiles(string $topic, string $rootMessage, array $paths): int {}
+
+        public function list(string $topic): array {}
+
+        public function show(string $topic, ?int $version = null): ?ProtobufSchema {}
+
+        public function deprecate(string $topic, int $version): void {}
+
+        public function retire(string $topic, int $version): void {}
+
+        public function purge(string $topic, int $version): void {}
+
+        public function compileAccepted(string $topic): ?CompiledSchema {}
+    }
+#endif
+
+    /** The state of a version of a schema. */
+    enum SchemaState
+    {
+        /** Accepts messages. */
+        case Active;
+
+        /** Accepts messages, and is on its way out. */
+        case Deprecated;
+
+        /** Accepts no message. */
+        case Retired;
+    }
+
+    /**
+     * A version of the schema of a topic, as ProtobufSchemasInterface::list() gives it.
+     *
+     * @strict-properties
+     */
+    final class SchemaVersion
+    {
+        public readonly int $version;
+        public readonly SchemaState $state;
+
+        public function __construct(int $version, SchemaState $state) {}
+    }
+
+    /**
+     * A version of the schema of a topic with its text.
+     *
+     * @strict-properties
+     */
+    final class ProtobufSchema
+    {
+        public readonly int $version;
+        public readonly SchemaState $state;
+
+        /** The full name of the root message. */
+        public readonly string $rootMessage;
+
+        /** @var array<string, string> file name to proto3 text, the root file first */
+        public readonly array $files;
+
+        /** @param array<string, string> $files */
+        public function __construct(int $version, SchemaState $state, string $rootMessage, array $files) {}
+    }
+
+#ifdef HAVE_RATCHET_PROTOBUF
+    /**
+     * A schema that was compiled in this process, with the compiler of the rr_protobuf extension:
+     * no server is asked. Only in an extension that was built with --enable-ratchet-protobuf. It checks a schema before it is registered, and a message before it is
+     * published.
+     *
+     * compile() makes one version. The server accepts a message that is valid for any version of
+     * the topic that is active or deprecated: compileVersions() and
+     * ProtobufSchemasInterface::compileAccepted() make that union.
+     *
+     * @strict-properties
+     * @not-serializable
+     */
+    final class CompiledSchema
+    {
+        /** The full name of the root message: of the newest version, when there are several. */
+        public readonly string $rootMessage;
+
+        /**
+         * @var array<int, int> the numbers of the versions a message may be valid for, oldest
+         *      first. Empty after compile() and compileFiles(), which have no number
+         */
+        public readonly array $versions;
+
+        private function __construct() {}
+
+        /**
+         * Compiles a schema, as the extension does when it is registered.
+         *
+         * @param array<string, string> $files as ProtobufSchemasInterface::register()
+         * @throws \RatchetRelay\Exception\SchemaCompileException when the schema does not compile
+         * @throws \ValueError as ProtobufSchemasInterface::register()
+         */
+        public static function compile(string $rootMessage, array $files): CompiledSchema {}
+
+        /**
+         * As compile(), with the files read from disk and named by their base name.
+         *
+         * @param array<int, string> $paths
+         */
+        public static function compileFiles(string $rootMessage, array $paths): CompiledSchema {}
+
+        /**
+         * Compiles the versions of a topic into one schema, as the extension does: the versions
+         * that are active or deprecated, each checked against the ones before it. A message is
+         * valid when it is valid for one of them. Retired versions are left out.
+         *
+         * To check a new version before it is registered, pass the versions of the topic and
+         * the new one with the next number and the state Active.
+         *
+         * @param array<int, ProtobufSchema> $schemas in any order, no version number twice
+         * @throws \RatchetRelay\Exception\SchemaCompileException when a version does not
+         *         compile, or is not compatible with the versions before it
+         * @throws \ValueError for no version that is active or deprecated, or more than 16
+         */
+        public static function compileVersions(array $schemas): CompiledSchema {}
+
+        /**
+         * Checks the bytes of a message against the root message, as the extension does when the
+         * message is published. Null when the message is valid, else the first violation.
+         */
+        public function validate(string $message): ?MessageViolation {}
+    }
+#endif
+
+    /** Why a message is not valid for a schema. */
+    enum ViolationCode
+    {
+        /** A truncated or bad varint, tag, length or wire type. */
+        case Malformed;
+
+        /** A field number the message type does not have. */
+        case UnknownField;
+
+        /** A field with another wire type than its type has, or a group. */
+        case WireType;
+
+        /** A number that the enum does not have. */
+        case UnknownEnum;
+
+        /** A string that is not UTF-8. */
+        case Utf8;
+
+        /** A number out of the range of its type. */
+        case Range;
+
+        /** A field that is not repeated, more than once. */
+        case RepeatedSingular;
+
+        /** Two fields of one oneof. */
+        case Oneof;
+
+        /** More levels of messages than the extension reads. */
+        case Depth;
+
+        /** The violations left no version that accepts the message. */
+        case NoVersion;
+    }
+
+    /**
+     * The first violation of a message that is not valid. It holds numbers only, never a value
+     * of the message.
+     *
+     * @strict-properties
+     */
+    final class MessageViolation
+    {
+        public readonly ViolationCode $code;
+
+        /** The number of the field the violation is about, 0 when it is about none. */
+        public readonly int $field;
+
+        /** @var array<int, int> the field numbers that open the levels under the root */
+        public readonly array $path;
+
+        /** The position in the message where the check failed. */
+        public readonly int $offset;
+
+        /** As the server words it, such as "unknown field 14 at path 3.1, offset 120". */
+        public readonly string $text;
+
+        /** @param array<int, int> $path */
+        public function __construct(ViolationCode $code, int $field, array $path, int $offset, string $text) {}
+    }
+}
+
 namespace RatchetRelay\Exception {
 
     /** The base of every exception the extension throws for a failure outside the program. */
@@ -1885,6 +2197,56 @@ namespace RatchetRelay\Exception {
         public readonly \RatchetRelay\NodeAddress $node;
 
         public function __construct(string $message, \RatchetRelay\NodeAddress $node) {}
+
+        public function isRetryable(): bool {}
+    }
+
+    /**
+     * A typed call of an extension, such as a ProtobufSchemasInterface method, got a code that is
+     * not 0 from the extension. Retryable for the codes that say so: for rr_protobuf, a conflict
+     * and a node that does not lead.
+     */
+    final class ExtensionCommandException extends RatchetException
+    {
+        /** The extension, such as "rr_protobuf". */
+        public readonly string $extension;
+
+        /** The op, such as "register". */
+        public readonly string $op;
+
+        /** The code of the extension: for rr_protobuf, a ProtobufSchemasInterface::CODE_ value. */
+        public readonly int $commandCode;
+
+        /** The reason the extension gave, which may be empty. */
+        public readonly string $text;
+
+        public function __construct(string $message, string $extension, string $op, int $commandCode, string $text) {}
+
+        public function isRetryable(): bool {}
+    }
+
+    /**
+     * A schema does not compile. Never retryable. The position is in sourceFile, sourceLine and
+     * sourceColumn: file and line are, as in every exception, where it was thrown.
+     */
+    final class SchemaCompileException extends RatchetException
+    {
+        /** The name of the file the error is in, null when it is in none. */
+        public readonly ?string $sourceFile;
+
+        /** The line in the file, from 1, or 0 when the error has no position. */
+        public readonly int $sourceLine;
+
+        /** The column in the line, from 1, or 0 when the error has no position. */
+        public readonly int $sourceColumn;
+
+        /** The name or the text the error is about, which may be empty. */
+        public readonly string $subject;
+
+        /** What is wrong, in fixed words. */
+        public readonly string $reason;
+
+        public function __construct(string $message, ?string $sourceFile, int $sourceLine, int $sourceColumn, string $subject, string $reason) {}
 
         public function isRetryable(): bool {}
     }

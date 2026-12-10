@@ -12,13 +12,19 @@ dnl
 dnl The server installs no pkg-config file, so the prefix is found here.
 dnl
 dnl   phpize
-dnl   ./configure --with-ratchet[=DIR]
+dnl   ./configure --with-ratchet[=DIR] [--enable-ratchet-protobuf]
 dnl   make && make test
 
 PHP_ARG_WITH([ratchet],
   [for Ratchet client support],
   [AS_HELP_STRING([[--with-ratchet[=DIR]]],
     [Include the Ratchet client. DIR is the install prefix of librr_client, or a built ratchet-server source folder])])
+
+PHP_ARG_ENABLE([ratchet-protobuf],
+  [whether to build the protobuf schema classes],
+  [AS_HELP_STRING([--enable-ratchet-protobuf],
+    [Build ProtobufSchemas and CompiledSchema, which need librr_protobuf of the same server next to librr_client])],
+  [no], [no])
 
 dnl The lowest librr_client the extension builds against. The API of
 dnl librr_client is unstable until the wire format is frozen: raise these with
@@ -95,11 +101,64 @@ if test "$PHP_RATCHET" != "no"; then
     [AC_MSG_ERROR([librr_client in $RATCHET_LIBDIR does not link (no rrc_connect). Check that it was built for this architecture.])],
     [-L$RATCHET_LIBDIR])
 
+  dnl The classes that use librr_protobuf are built only when asked for: without them the
+  dnl extension needs librr_client alone.
+  RATCHET_SOURCES="ratchet.c ratchet_admin.c ratchet_client.c ratchet_cluster.c ratchet_exception.c ratchet_values.c"
+
+  if test "$PHP_RATCHET_PROTOBUF" != "no"; then
+    dnl librr_protobuf, the library of the rr_protobuf extension of the server: its headers are in
+    dnl include/ratchet/rr_protobuf, or in src/extension/rr_protobuf of a server source folder.
+    AC_MSG_CHECKING([for rr_protobuf_blob.h])
+    RATCHET_PB_INCDIR=
+    for i in include/ratchet/rr_protobuf src/extension/rr_protobuf; do
+      if test -r "$RATCHET_DIR/$i/rr_protobuf_blob.h"; then
+        RATCHET_PB_INCDIR="$RATCHET_DIR/$i"
+        break
+      fi
+    done
+
+    if test -z "$RATCHET_PB_INCDIR"; then
+      AC_MSG_RESULT([not found])
+      AC_MSG_ERROR([Cannot find rr_protobuf_blob.h in $RATCHET_DIR/include/ratchet/rr_protobuf or $RATCHET_DIR/src/extension/rr_protobuf: the server is too old to have librr_protobuf])
+    fi
+    AC_MSG_RESULT([found in $RATCHET_PB_INCDIR])
+
+    RATCHET_PB_LIBDIR=
+    for l in $PHP_LIBDIR lib lib64 build/src/extension/rr_protobuf; do
+      if test -r "$RATCHET_DIR/$l/librr_protobuf.$SHLIB_SUFFIX_NAME" ||
+         test -r "$RATCHET_DIR/$l/librr_protobuf.so" ||
+         test -r "$RATCHET_DIR/$l/librr_protobuf.dylib"; then
+        RATCHET_PB_LIBDIR="$RATCHET_DIR/$l"
+        break
+      fi
+    done
+
+    if test -z "$RATCHET_PB_LIBDIR"; then
+      AC_MSG_ERROR([Found the headers of librr_protobuf but no librr_protobuf in $RATCHET_DIR/lib, $RATCHET_DIR/lib64 or $RATCHET_DIR/build/src/extension/rr_protobuf (build the server first)])
+    fi
+
+    PHP_CHECK_LIBRARY([rr_protobuf], [rr_pb_bundle_encode],
+      [
+        PHP_ADD_INCLUDE([$RATCHET_PB_INCDIR])
+        dnl In an installed prefix both libraries are in one folder: its -L and rpath are there.
+        if test "$RATCHET_PB_LIBDIR" = "$RATCHET_LIBDIR"; then
+          PHP_ADD_LIBRARY([rr_protobuf], [], [RATCHET_SHARED_LIBADD])
+        else
+          PHP_ADD_LIBRARY_WITH_PATH([rr_protobuf], [$RATCHET_PB_LIBDIR], [RATCHET_SHARED_LIBADD])
+        fi
+      ],
+      [AC_MSG_ERROR([librr_protobuf in $RATCHET_PB_LIBDIR does not link (no rr_pb_bundle_encode). Check that it was built for this architecture.])],
+      [-L$RATCHET_PB_LIBDIR])
+
+    AC_DEFINE([HAVE_RATCHET_PROTOBUF], [1], [Have librr_protobuf: the protobuf schema classes are built])
+    RATCHET_SOURCES="$RATCHET_SOURCES ratchet_protobuf.c"
+  fi
+
   PHP_SUBST([RATCHET_SHARED_LIBADD])
 
   dnl The library and the server are C11: the extension is too.
   PHP_NEW_EXTENSION([ratchet],
-    [ratchet.c ratchet_admin.c ratchet_client.c ratchet_cluster.c ratchet_exception.c ratchet_values.c],
+    [$RATCHET_SOURCES],
     [$ext_shared],,
     [-std=c11 -DZEND_ENABLE_STATIC_TSRMLS_CACHE=1])
 fi
