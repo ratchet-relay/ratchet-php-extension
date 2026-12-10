@@ -1,5 +1,5 @@
 /* This is a generated file, edit ratchet.stub.php instead.
- * Stub hash: 48730211adc117b9b2daa638ebb2d65bcfb7f0af */
+ * Stub hash: 5ecdab8066287a4d3cadd3bd47bc23bfc907672f */
 
 #include "zend_enum.h"
 
@@ -695,22 +695,27 @@ static const zend_function_entry class_RatchetRelay_ClientInterface_methods[] = 
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("send", NULL, arginfo_class_RatchetRelay_ClientInterface_send, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("send", NULL, arginfo_class_RatchetRelay_ClientInterface_send, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("serverLimits", NULL, arginfo_class_RatchetRelay_ClientInterface_serverLimits, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("serverLimits", NULL, arginfo_class_RatchetRelay_ClientInterface_serverLimits, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("admin", NULL, arginfo_class_RatchetRelay_ClientInterface_admin, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("admin", NULL, arginfo_class_RatchetRelay_ClientInterface_admin, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("cluster", NULL, arginfo_class_RatchetRelay_ClientInterface_cluster, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("cluster", NULL, arginfo_class_RatchetRelay_ClientInterface_cluster, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("close", NULL, arginfo_class_RatchetRelay_ClientInterface_close, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("close", NULL, arginfo_class_RatchetRelay_ClientInterface_close, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -764,14 +769,17 @@ static const zend_function_entry class_RatchetRelay_Admin_AdminInterface_methods
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("topics", NULL, arginfo_class_RatchetRelay_Admin_AdminInterface_topics, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("topics", NULL, arginfo_class_RatchetRelay_Admin_AdminInterface_topics, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("acls", NULL, arginfo_class_RatchetRelay_Admin_AdminInterface_acls, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("acls", NULL, arginfo_class_RatchetRelay_Admin_AdminInterface_acls, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("extensions", NULL, arginfo_class_RatchetRelay_Admin_AdminInterface_extensions, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("extensions", NULL, arginfo_class_RatchetRelay_Admin_AdminInterface_extensions, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -788,42 +796,52 @@ static const zend_function_entry class_RatchetRelay_Admin_TopicsInterface_method
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("create", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_create, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("create", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_create, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("get", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_get, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("get", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_get, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("alter", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_alter, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("alter", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_alter, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("previewAlter", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_previewAlter, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("previewAlter", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_previewAlter, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("drop", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_drop, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("drop", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_drop, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("previewDrop", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_previewDrop, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("previewDrop", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_previewDrop, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("changeExtensions", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_changeExtensions, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("changeExtensions", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_changeExtensions, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("previewExtensions", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_previewExtensions, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("previewExtensions", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_previewExtensions, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("sample", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_sample, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("sample", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_sample, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -895,10 +913,12 @@ static const zend_function_entry class_RatchetRelay_Admin_AclsInterface_methods[
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Admin_AclsInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Admin_AclsInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("change", NULL, arginfo_class_RatchetRelay_Admin_AclsInterface_change, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("change", NULL, arginfo_class_RatchetRelay_Admin_AclsInterface_change, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -932,6 +952,7 @@ static const zend_function_entry class_RatchetRelay_Admin_ExtensionsInterface_me
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("call", NULL, arginfo_class_RatchetRelay_Admin_ExtensionsInterface_call, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("call", NULL, arginfo_class_RatchetRelay_Admin_ExtensionsInterface_call, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -951,34 +972,42 @@ static const zend_function_entry class_RatchetRelay_Cluster_ClusterInterface_met
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("nodes", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_nodes, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("nodes", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_nodes, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("groups", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_groups, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("groups", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_groups, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("settings", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_settings, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("settings", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_settings, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("health", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_health, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("health", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_health, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("listNodes", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_listNodes, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("listNodes", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_listNodes, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("nodeHealth", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_nodeHealth, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("nodeHealth", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_nodeHealth, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("listGroups", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_listGroups, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("listGroups", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_listGroups, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("getSettings", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_getSettings, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("getSettings", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_getSettings, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -1000,26 +1029,32 @@ static const zend_function_entry class_RatchetRelay_Cluster_NodesInterface_metho
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("health", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_health, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("health", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_health, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("add", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_add, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("add", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_add, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("addReadOnly", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_addReadOnly, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("addReadOnly", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_addReadOnly, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("promote", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_promote, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("promote", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_promote, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("remove", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_remove, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("remove", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_remove, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -1054,10 +1089,12 @@ static const zend_function_entry class_RatchetRelay_Cluster_DataGroupsInterface_
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("transferLeader", NULL, arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_transferLeader, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("transferLeader", NULL, arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_transferLeader, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -1078,22 +1115,27 @@ static const zend_function_entry class_RatchetRelay_Cluster_SettingsInterface_me
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("get", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_get, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("get", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_get, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("setMaxFrameBytes", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxFrameBytes, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("setMaxFrameBytes", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxFrameBytes, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("setMaxInflightAppends", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxInflightAppends, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("setMaxInflightAppends", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxInflightAppends, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("setMinVoters", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMinVoters, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("setMinVoters", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMinVoters, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("setMaxGroups", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxGroups, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("setMaxGroups", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxGroups, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -1129,6 +1171,7 @@ static const zend_function_entry class_RatchetRelay_Exception_RatchetException_m
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("isRetryable", NULL, arginfo_class_RatchetRelay_Exception_RatchetException_isRetryable, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("isRetryable", NULL, arginfo_class_RatchetRelay_Exception_RatchetException_isRetryable, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };

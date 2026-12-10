@@ -9,6 +9,14 @@ var_dump(count($ext->getFunctions()));
 $names = array_keys($ext->getClasses());
 sort($names);
 echo implode("\n", $names), "\n";
+
+/* Every interface declares its methods, on every PHP version. */
+foreach ($ext->getClasses() as $class) {
+    if ($class->isInterface() && count($class->getMethods()) === 0) {
+        echo $class->getName(), " has no methods\n";
+    }
+}
+
 var_dump(ini_get('ratchet.persistent'), ini_get('ratchet.max_persistent'));
 ?>
 --EXPECT--

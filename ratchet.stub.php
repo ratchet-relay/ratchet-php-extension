@@ -8,8 +8,11 @@
  * Slice 2: administration of topics, ACL rules and extensions.
  * Slice 3: the cluster: nodes, data groups, settings and founding.
  *
+ * The legacy arginfo names 8.2, though 8.3 is the oldest PHP that is supported: with 80300 the
+ * generator writes no methods of an interface for PHP 8.3.
+ *
  * @generate-class-entries
- * @generate-legacy-arginfo 80300
+ * @generate-legacy-arginfo 80200
  */
 
 namespace RatchetRelay {
