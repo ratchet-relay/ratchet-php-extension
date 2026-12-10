@@ -184,13 +184,16 @@ jobs:
           eval "$settings"
           NO_INTERACTION=1 REPORT_EXIT_STATUS=1 make test TESTS="--show-diff tests" | tee "$RUNNER_TEMP/tests.log"
 
-          # Every test must run here, but for those of the other kind of build.
-          if grep -E '^SKIP ' "$RUNNER_TEMP/tests.log" | grep -v -E 'reason: built with(out)? protobuf'; then
+          # The log has colors and carriage returns: a line of a test starts after them.
+          sed -e 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/tests.log" | tr '\r' '\n' > "$RUNNER_TEMP/tests.txt"
+
+          # Every test must run here, but for the two that are for the other kind of build.
+          if grep -E '^SKIP ' "$RUNNER_TEMP/tests.txt" | grep -v -E 'reason: built with(out)? protobuf'; then
             echo "::error::a test was skipped: every test must run here"
             exit 1
           fi
 
-          skipped=$(grep -c -E '^SKIP .*reason: built with(out)? protobuf' "$RUNNER_TEMP/tests.log" || true)
+          skipped=$(grep -c -E '^SKIP .*reason: built with(out)? protobuf' "$RUNNER_TEMP/tests.txt" || true)
           if [ "$skipped" -ne 2 ]; then
             echo "::error::$skipped tests were skipped for the kind of build: 2 are for the other kind"
             exit 1
