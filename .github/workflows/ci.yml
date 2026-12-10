@@ -250,8 +250,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha=$(tr -d '[:space:]' < .github/ratchet-server.ref)
-          gh api -H 'Accept: application/vnd.github.raw' \
-            "repos/ratchet-relay/ratchet-server/contents/CLIENT-CHANGES.md?ref=$sha" > CLIENT-CHANGES.md
+
+          # GitHub answers a call with a 500 or a 504 now and then: try three times, 20 and then
+          # 40 seconds apart. Each try writes the file anew, so a failed try leaves nothing in it.
+          for try in 1 2 3; do
+            if gh api -H 'Accept: application/vnd.github.raw' \
+              "repos/ratchet-relay/ratchet-server/contents/CLIENT-CHANGES.md?ref=$sha" > CLIENT-CHANGES.md; then
+              break
+            fi
+            if [ "$try" -eq 3 ]; then
+              echo "::error::could not read CLIENT-CHANGES.md of ratchet-server ${sha:0:7}"
+              exit 1
+            fi
+            echo "::warning::try $try of 3 failed: reading CLIENT-CHANGES.md"
+            sleep $((try * 20))
+          done
+
           python3 .github/scripts/check-client-changes.py CLIENT-CHANGES.md .github/client-changes.reviewed
 
   composer:
@@ -301,7 +315,7 @@ jobs:
 
       - name: Download PIE
         run: |
-          curl -fsSL -o pie.phar "https://github.com/php/pie/releases/download/$PIE_VERSION/pie.phar"
+          curl -fsSL --retry 3 --retry-delay 20 -o pie.phar "https://github.com/php/pie/releases/download/$PIE_VERSION/pie.phar"
           echo "$PIE_SHA256  pie.phar" | sha256sum -c -
 
       - name: Install the extension from this commit with PIE
