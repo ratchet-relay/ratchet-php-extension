@@ -157,6 +157,13 @@ the time is over first it throws `ChangePendingException`: the leader accepted t
 may still happen, so read the state before you try again. In a web request, pass a timeout that
 fits the request.
 
+"The cluster shows it" means the leader does. The change is sent to the leader, the client stays
+connected to it, and the wait reads from it: a read on the same client after the call shows the
+change. Every other node takes the change a moment later. A read that another node answers, on
+another client, in the next web request, or on the same client after it connected again, can still
+show the old state for a moment. Nothing is lost then: the read is early. Code that acts on a
+change reads on the client that made it, or reads again until it sees the change.
+
 A founding cannot be undone once a node saved the member list: `FoundingIncompleteException` names
 the nodes whose data folders must be wiped before you found again.
 
