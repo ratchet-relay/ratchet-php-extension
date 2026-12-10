@@ -425,17 +425,7 @@ ZEND_METHOD(RatchetRelay_Client, __construct)
 		RETURN_THROWS();
 	}
 
-	const char *star = memchr(ZSTR_VAL(server_id), '*', ZSTR_LEN(server_id));
-
-	if (ZSTR_LEN(server_id) == 0) {
-		zend_argument_value_error(3, "must not be empty");
-		RETURN_THROWS();
-	}
-
-	if (star != NULL && (ZSTR_LEN(server_id) == 1 ||
-	                     star != ZSTR_VAL(server_id) + ZSTR_LEN(server_id) - 1)) {
-		zend_argument_value_error(
-		    3, "must be a SPIFFE ID, or a prefix of one that ends in its only \"*\"");
+	if (!ratchet_server_identity_check(server_id, 3)) {
 		RETURN_THROWS();
 	}
 
@@ -597,6 +587,40 @@ ZEND_METHOD(RatchetRelay_Client, send)
 	}
 
 	ratchet_throw_status(rc, server_error, &rejection, what);
+}
+
+bool ratchet_server_identity_check(const zend_string *server_id, uint32_t arg_num)
+{
+	const char *star = memchr(ZSTR_VAL(server_id), '*', ZSTR_LEN(server_id));
+
+	if (ZSTR_LEN(server_id) == 0) {
+		zend_argument_value_error(arg_num, "must not be empty");
+		return false;
+	}
+
+	if (star != NULL && (ZSTR_LEN(server_id) == 1 ||
+	                     star != ZSTR_VAL(server_id) + ZSTR_LEN(server_id) - 1)) {
+		zend_argument_value_error(
+		    arg_num, "must be a SPIFFE ID, or a prefix of one that ends in its only \"*\"");
+		return false;
+	}
+
+	return true;
+}
+
+void ratchet_client_options(zend_object *obj, const rrc_conn_t *conn, rrc_options_t *opts)
+{
+	const ratchet_client_t *c = client_from(obj);
+
+	memset(opts, 0, sizeof(*opts));
+	opts->host = rrc_peer_host(conn);
+	opts->port = rrc_peer_port(conn);
+	opts->cert_file = ZSTR_VAL(c->cert_file);
+	opts->key_file = ZSTR_VAL(c->key_file);
+	opts->ca_file = ZSTR_VAL(c->ca_file);
+	opts->server_id = ZSTR_VAL(c->server_id);
+	opts->timeout_ms = c->timeout_ms;
+	opts->max_redirects = c->max_redirects;
 }
 
 bool ratchet_client_check_open(zend_object *obj)

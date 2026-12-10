@@ -1,5 +1,5 @@
 /* This is a generated file, edit ratchet.stub.php instead.
- * Stub hash: 852ec6e82d0ad470dabceabaee07ad1e19b98dfd */
+ * Stub hash: 5ecdab8066287a4d3cadd3bd47bc23bfc907672f */
 
 #include "zend_enum.h"
 
@@ -12,6 +12,9 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_ClientInterfac
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_ClientInterface_admin, 0, 0, RatchetRelay\\Admin\\AdminInterface, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_ClientInterface_cluster, 0, 0, RatchetRelay\\Cluster\\ClusterInterface, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_ClientInterface_close, 0, 0, IS_VOID, 0)
@@ -31,6 +34,8 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_RatchetRelay_Client_serverLimits arginfo_class_RatchetRelay_ClientInterface_serverLimits
 
 #define arginfo_class_RatchetRelay_Client_admin arginfo_class_RatchetRelay_ClientInterface_admin
+
+#define arginfo_class_RatchetRelay_Client_cluster arginfo_class_RatchetRelay_ClientInterface_cluster
 
 #define arginfo_class_RatchetRelay_Client_close arginfo_class_RatchetRelay_ClientInterface_close
 
@@ -325,6 +330,198 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Admin_ExtensionReply___constru
 	ZEND_ARG_TYPE_INFO(0, body, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_ClusterInterface_nodes, 0, 0, RatchetRelay\\Cluster\\\116odesInterface, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_ClusterInterface_groups, 0, 0, RatchetRelay\\Cluster\\DataGroupsInterface, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_ClusterInterface_settings, 0, 0, RatchetRelay\\Cluster\\SettingsInterface, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_ClusterInterface_health, 0, 0, RatchetRelay\\Cluster\\ClusterHealth, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Cluster_ClusterInterface_listNodes, 0, 0, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_ClusterInterface_nodeHealth, 0, 1, RatchetRelay\\Cluster\\\116odeHealth, 0)
+	ZEND_ARG_OBJ_INFO(0, node, RatchetRelay\\\116odeAddress, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Cluster_ClusterInterface_listGroups arginfo_class_RatchetRelay_Cluster_ClusterInterface_listNodes
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_ClusterInterface_getSettings, 0, 0, RatchetRelay\\Cluster\\ClusterSettings, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Cluster_Cluster___construct arginfo_class_RatchetRelay_Messaging_MessageId___construct
+
+#define arginfo_class_RatchetRelay_Cluster_Cluster_nodes arginfo_class_RatchetRelay_Cluster_ClusterInterface_nodes
+
+#define arginfo_class_RatchetRelay_Cluster_Cluster_groups arginfo_class_RatchetRelay_Cluster_ClusterInterface_groups
+
+#define arginfo_class_RatchetRelay_Cluster_Cluster_settings arginfo_class_RatchetRelay_Cluster_ClusterInterface_settings
+
+#define arginfo_class_RatchetRelay_Cluster_Cluster_health arginfo_class_RatchetRelay_Cluster_ClusterInterface_health
+
+#define arginfo_class_RatchetRelay_Cluster_Cluster_listNodes arginfo_class_RatchetRelay_Cluster_ClusterInterface_listNodes
+
+#define arginfo_class_RatchetRelay_Cluster_Cluster_nodeHealth arginfo_class_RatchetRelay_Cluster_ClusterInterface_nodeHealth
+
+#define arginfo_class_RatchetRelay_Cluster_Cluster_listGroups arginfo_class_RatchetRelay_Cluster_ClusterInterface_listNodes
+
+#define arginfo_class_RatchetRelay_Cluster_Cluster_getSettings arginfo_class_RatchetRelay_Cluster_ClusterInterface_getSettings
+
+#define arginfo_class_RatchetRelay_Cluster_NodesInterface_list arginfo_class_RatchetRelay_Cluster_ClusterInterface_listNodes
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_NodesInterface_health, 0, 0, RatchetRelay\\Cluster\\\116odeHealth, 0)
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, node, RatchetRelay\\\116odeAddress, 1, "null")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_NodesInterface_add, 0, 1, RatchetRelay\\Cluster\\\116odeInfo, 0)
+	ZEND_ARG_OBJ_INFO(0, node, RatchetRelay\\\116odeAddress, 0)
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, waitFor, RatchetRelay\\Cluster\\WaitFor, 0, "RatchetRelay\\Cluster\\WaitFor::Member")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timeoutMs, IS_LONG, 0, "60000")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_NodesInterface_addReadOnly, 0, 1, RatchetRelay\\Cluster\\\116odeInfo, 0)
+	ZEND_ARG_OBJ_INFO(0, node, RatchetRelay\\\116odeAddress, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timeoutMs, IS_LONG, 0, "60000")
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Cluster_NodesInterface_promote arginfo_class_RatchetRelay_Cluster_NodesInterface_addReadOnly
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Cluster_NodesInterface_remove, 0, 1, IS_VOID, 0)
+	ZEND_ARG_OBJ_INFO(0, node, RatchetRelay\\\116odeAddress, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timeoutMs, IS_LONG, 0, "60000")
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Cluster_Nodes___construct arginfo_class_RatchetRelay_Messaging_MessageId___construct
+
+#define arginfo_class_RatchetRelay_Cluster_Nodes_list arginfo_class_RatchetRelay_Cluster_ClusterInterface_listNodes
+
+#define arginfo_class_RatchetRelay_Cluster_Nodes_health arginfo_class_RatchetRelay_Cluster_NodesInterface_health
+
+#define arginfo_class_RatchetRelay_Cluster_Nodes_add arginfo_class_RatchetRelay_Cluster_NodesInterface_add
+
+#define arginfo_class_RatchetRelay_Cluster_Nodes_addReadOnly arginfo_class_RatchetRelay_Cluster_NodesInterface_addReadOnly
+
+#define arginfo_class_RatchetRelay_Cluster_Nodes_promote arginfo_class_RatchetRelay_Cluster_NodesInterface_addReadOnly
+
+#define arginfo_class_RatchetRelay_Cluster_Nodes_remove arginfo_class_RatchetRelay_Cluster_NodesInterface_remove
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Cluster_NodeInfo___construct, 0, 0, 7)
+	ZEND_ARG_TYPE_INFO(0, id, IS_LONG, 0)
+	ZEND_ARG_OBJ_INFO(0, address, RatchetRelay\\\116odeAddress, 0)
+	ZEND_ARG_TYPE_INFO(0, voting, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, readOnly, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, answeringNode, _IS_BOOL, 0)
+	ZEND_ARG_OBJ_INFO(0, health, RatchetRelay\\Cluster\\\116odeHealth, 0)
+	ZEND_ARG_TYPE_INFO(0, healthReportAgeMs, IS_LONG, 1)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Cluster_NodeHealth___construct, 0, 0, 3)
+	ZEND_ARG_OBJ_INFO(0, state, RatchetRelay\\Cluster\\HealthState, 0)
+	ZEND_ARG_TYPE_INFO(0, reasons, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, unknownReasonBits, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Cluster_ClusterHealth___construct, 0, 0, 2)
+	ZEND_ARG_OBJ_INFO(0, worstState, RatchetRelay\\Cluster\\HealthState, 0)
+	ZEND_ARG_TYPE_INFO(0, nodes, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_list arginfo_class_RatchetRelay_Cluster_ClusterInterface_listNodes
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_transferLeader, 0, 1, RatchetRelay\\Cluster\\\116odeInfo, 0)
+	ZEND_ARG_TYPE_INFO(0, group, IS_STRING, 0)
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, to, RatchetRelay\\\116odeAddress, 1, "null")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timeoutMs, IS_LONG, 0, "60000")
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Cluster_DataGroups___construct arginfo_class_RatchetRelay_Messaging_MessageId___construct
+
+#define arginfo_class_RatchetRelay_Cluster_DataGroups_list arginfo_class_RatchetRelay_Cluster_ClusterInterface_listNodes
+
+#define arginfo_class_RatchetRelay_Cluster_DataGroups_transferLeader arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_transferLeader
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Cluster_DataGroupInfo___construct, 0, 0, 14)
+	ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
+	ZEND_ARG_OBJ_INFO(0, leader, RatchetRelay\\Cluster\\\116odeInfo, 1)
+	ZEND_ARG_TYPE_INFO(0, members, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, voters, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, learners, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, topicCount, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, txlogBytes, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, zoneFilter, IS_STRING, 1)
+	ZEND_ARG_TYPE_INFO(0, tagFilters, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, clusterGroup, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, defaultGroup, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, degraded, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, hostedByAnsweringNode, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, leaderTransferRunning, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Cluster_SettingsInterface_get arginfo_class_RatchetRelay_Cluster_ClusterInterface_getSettings
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxFrameBytes, 0, 1, RatchetRelay\\Cluster\\SettingResult, 0)
+	ZEND_ARG_TYPE_INFO(0, bytes, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timeoutMs, IS_LONG, 0, "60000")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxInflightAppends, 0, 1, RatchetRelay\\Cluster\\SettingResult, 0)
+	ZEND_ARG_TYPE_INFO(0, appends, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timeoutMs, IS_LONG, 0, "60000")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMinVoters, 0, 1, RatchetRelay\\Cluster\\SettingResult, 0)
+	ZEND_ARG_TYPE_INFO(0, voters, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timeoutMs, IS_LONG, 0, "60000")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxGroups, 0, 1, RatchetRelay\\Cluster\\SettingResult, 0)
+	ZEND_ARG_TYPE_INFO(0, groups, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timeoutMs, IS_LONG, 0, "60000")
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Cluster_Settings___construct arginfo_class_RatchetRelay_Messaging_MessageId___construct
+
+#define arginfo_class_RatchetRelay_Cluster_Settings_get arginfo_class_RatchetRelay_Cluster_ClusterInterface_getSettings
+
+#define arginfo_class_RatchetRelay_Cluster_Settings_setMaxFrameBytes arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxFrameBytes
+
+#define arginfo_class_RatchetRelay_Cluster_Settings_setMaxInflightAppends arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxInflightAppends
+
+#define arginfo_class_RatchetRelay_Cluster_Settings_setMinVoters arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMinVoters
+
+#define arginfo_class_RatchetRelay_Cluster_Settings_setMaxGroups arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxGroups
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Cluster_SettingResult___construct, 0, 0, 1)
+	ZEND_ARG_TYPE_INFO(0, restartRequired, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Cluster_ClusterSettings___construct, 0, 0, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, maxFrameBytes, IS_LONG, 1, "null")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, maxInflightAppends, IS_LONG, 1, "null")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, minVoters, IS_LONG, 1, "null")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, maxGroups, IS_LONG, 1, "null")
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Cluster_ClusterSettings_defaults arginfo_class_RatchetRelay_Cluster_ClusterInterface_getSettings
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Cluster_ClusterFounder___construct, 0, 0, 3)
+	ZEND_ARG_TYPE_INFO(0, nodes, IS_ARRAY, 0)
+	ZEND_ARG_OBJ_INFO(0, tls, RatchetRelay\\TlsConfig, 0)
+	ZEND_ARG_TYPE_INFO(0, serverIdentity, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, voters, IS_LONG, 0, "3")
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, settings, RatchetRelay\\Cluster\\ClusterSettings, 1, "null")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timeoutMs, IS_LONG, 0, "10000")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Cluster_ClusterFounder_found, 0, 0, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, waitMs, IS_LONG, 0, "60000")
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Exception_RatchetException_isRetryable, 0, 0, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
@@ -359,10 +556,35 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Exception_CreatedButNotReadException_isRetryable arginfo_class_RatchetRelay_Exception_RatchetException_isRetryable
 
+#define arginfo_class_RatchetRelay_Exception_ChangePendingException_isRetryable arginfo_class_RatchetRelay_Exception_RatchetException_isRetryable
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Exception_FoundingIncompleteException___construct, 0, 0, 2)
+	ZEND_ARG_TYPE_INFO(0, message, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, committedNodes, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Exception_FoundingIncompleteException_isRetryable arginfo_class_RatchetRelay_Exception_RatchetException_isRetryable
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Exception_LeaderTransferFailedException___construct, 0, 0, 3)
+	ZEND_ARG_TYPE_INFO(0, message, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, group, IS_STRING, 0)
+	ZEND_ARG_OBJ_INFO(0, leader, RatchetRelay\\Cluster\\\116odeInfo, 1)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Exception_LeaderTransferFailedException_isRetryable arginfo_class_RatchetRelay_Exception_RatchetException_isRetryable
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Exception_NodeHoldsMemberListException___construct, 0, 0, 2)
+	ZEND_ARG_TYPE_INFO(0, message, IS_STRING, 0)
+	ZEND_ARG_OBJ_INFO(0, node, RatchetRelay\\\116odeAddress, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Exception_NodeHoldsMemberListException_isRetryable arginfo_class_RatchetRelay_Exception_RatchetException_isRetryable
+
 ZEND_METHOD(RatchetRelay_Client, __construct);
 ZEND_METHOD(RatchetRelay_Client, send);
 ZEND_METHOD(RatchetRelay_Client, serverLimits);
 ZEND_METHOD(RatchetRelay_Client, admin);
+ZEND_METHOD(RatchetRelay_Client, cluster);
 ZEND_METHOD(RatchetRelay_Client, close);
 ZEND_METHOD(RatchetRelay_TlsConfig, __construct);
 ZEND_METHOD(RatchetRelay_NodeAddress, __construct);
@@ -418,6 +640,40 @@ ZEND_METHOD(RatchetRelay_Admin_AclChange, removePrincipal);
 ZEND_METHOD(RatchetRelay_Admin_Extensions, __construct);
 ZEND_METHOD(RatchetRelay_Admin_Extensions, call);
 ZEND_METHOD(RatchetRelay_Admin_ExtensionReply, __construct);
+ZEND_METHOD(RatchetRelay_Cluster_Cluster, __construct);
+ZEND_METHOD(RatchetRelay_Cluster_Cluster, nodes);
+ZEND_METHOD(RatchetRelay_Cluster_Cluster, groups);
+ZEND_METHOD(RatchetRelay_Cluster_Cluster, settings);
+ZEND_METHOD(RatchetRelay_Cluster_Cluster, health);
+ZEND_METHOD(RatchetRelay_Cluster_Cluster, listNodes);
+ZEND_METHOD(RatchetRelay_Cluster_Cluster, nodeHealth);
+ZEND_METHOD(RatchetRelay_Cluster_Cluster, listGroups);
+ZEND_METHOD(RatchetRelay_Cluster_Cluster, getSettings);
+ZEND_METHOD(RatchetRelay_Cluster_Nodes, __construct);
+ZEND_METHOD(RatchetRelay_Cluster_Nodes, list);
+ZEND_METHOD(RatchetRelay_Cluster_Nodes, health);
+ZEND_METHOD(RatchetRelay_Cluster_Nodes, add);
+ZEND_METHOD(RatchetRelay_Cluster_Nodes, addReadOnly);
+ZEND_METHOD(RatchetRelay_Cluster_Nodes, promote);
+ZEND_METHOD(RatchetRelay_Cluster_Nodes, remove);
+ZEND_METHOD(RatchetRelay_Cluster_NodeInfo, __construct);
+ZEND_METHOD(RatchetRelay_Cluster_NodeHealth, __construct);
+ZEND_METHOD(RatchetRelay_Cluster_ClusterHealth, __construct);
+ZEND_METHOD(RatchetRelay_Cluster_DataGroups, __construct);
+ZEND_METHOD(RatchetRelay_Cluster_DataGroups, list);
+ZEND_METHOD(RatchetRelay_Cluster_DataGroups, transferLeader);
+ZEND_METHOD(RatchetRelay_Cluster_DataGroupInfo, __construct);
+ZEND_METHOD(RatchetRelay_Cluster_Settings, __construct);
+ZEND_METHOD(RatchetRelay_Cluster_Settings, get);
+ZEND_METHOD(RatchetRelay_Cluster_Settings, setMaxFrameBytes);
+ZEND_METHOD(RatchetRelay_Cluster_Settings, setMaxInflightAppends);
+ZEND_METHOD(RatchetRelay_Cluster_Settings, setMinVoters);
+ZEND_METHOD(RatchetRelay_Cluster_Settings, setMaxGroups);
+ZEND_METHOD(RatchetRelay_Cluster_SettingResult, __construct);
+ZEND_METHOD(RatchetRelay_Cluster_ClusterSettings, __construct);
+ZEND_METHOD(RatchetRelay_Cluster_ClusterSettings, defaults);
+ZEND_METHOD(RatchetRelay_Cluster_ClusterFounder, __construct);
+ZEND_METHOD(RatchetRelay_Cluster_ClusterFounder, found);
 ZEND_METHOD(RatchetRelay_Exception_ConnectionException, isRetryable);
 ZEND_METHOD(RatchetRelay_Exception_TlsException, isRetryable);
 ZEND_METHOD(RatchetRelay_Exception_ServerException, __construct);
@@ -427,23 +683,39 @@ ZEND_METHOD(RatchetRelay_Exception_RejectedException, isRetryable);
 ZEND_METHOD(RatchetRelay_Exception_StaleVersionException, isRetryable);
 ZEND_METHOD(RatchetRelay_Exception_CreatedButNotReadException, __construct);
 ZEND_METHOD(RatchetRelay_Exception_CreatedButNotReadException, isRetryable);
+ZEND_METHOD(RatchetRelay_Exception_ChangePendingException, isRetryable);
+ZEND_METHOD(RatchetRelay_Exception_FoundingIncompleteException, __construct);
+ZEND_METHOD(RatchetRelay_Exception_FoundingIncompleteException, isRetryable);
+ZEND_METHOD(RatchetRelay_Exception_LeaderTransferFailedException, __construct);
+ZEND_METHOD(RatchetRelay_Exception_LeaderTransferFailedException, isRetryable);
+ZEND_METHOD(RatchetRelay_Exception_NodeHoldsMemberListException, __construct);
+ZEND_METHOD(RatchetRelay_Exception_NodeHoldsMemberListException, isRetryable);
 
 static const zend_function_entry class_RatchetRelay_ClientInterface_methods[] = {
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("send", NULL, arginfo_class_RatchetRelay_ClientInterface_send, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("send", NULL, arginfo_class_RatchetRelay_ClientInterface_send, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("serverLimits", NULL, arginfo_class_RatchetRelay_ClientInterface_serverLimits, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("serverLimits", NULL, arginfo_class_RatchetRelay_ClientInterface_serverLimits, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("admin", NULL, arginfo_class_RatchetRelay_ClientInterface_admin, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("admin", NULL, arginfo_class_RatchetRelay_ClientInterface_admin, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("cluster", NULL, arginfo_class_RatchetRelay_ClientInterface_cluster, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("cluster", NULL, arginfo_class_RatchetRelay_ClientInterface_cluster, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("close", NULL, arginfo_class_RatchetRelay_ClientInterface_close, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("close", NULL, arginfo_class_RatchetRelay_ClientInterface_close, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -453,6 +725,7 @@ static const zend_function_entry class_RatchetRelay_Client_methods[] = {
 	ZEND_ME(RatchetRelay_Client, send, arginfo_class_RatchetRelay_Client_send, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Client, serverLimits, arginfo_class_RatchetRelay_Client_serverLimits, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Client, admin, arginfo_class_RatchetRelay_Client_admin, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Client, cluster, arginfo_class_RatchetRelay_Client_cluster, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Client, close, arginfo_class_RatchetRelay_Client_close, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
@@ -496,14 +769,17 @@ static const zend_function_entry class_RatchetRelay_Admin_AdminInterface_methods
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("topics", NULL, arginfo_class_RatchetRelay_Admin_AdminInterface_topics, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("topics", NULL, arginfo_class_RatchetRelay_Admin_AdminInterface_topics, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("acls", NULL, arginfo_class_RatchetRelay_Admin_AdminInterface_acls, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("acls", NULL, arginfo_class_RatchetRelay_Admin_AdminInterface_acls, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("extensions", NULL, arginfo_class_RatchetRelay_Admin_AdminInterface_extensions, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("extensions", NULL, arginfo_class_RatchetRelay_Admin_AdminInterface_extensions, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -520,42 +796,52 @@ static const zend_function_entry class_RatchetRelay_Admin_TopicsInterface_method
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("create", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_create, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("create", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_create, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("get", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_get, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("get", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_get, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("alter", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_alter, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("alter", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_alter, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("previewAlter", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_previewAlter, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("previewAlter", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_previewAlter, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("drop", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_drop, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("drop", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_drop, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("previewDrop", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_previewDrop, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("previewDrop", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_previewDrop, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("changeExtensions", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_changeExtensions, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("changeExtensions", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_changeExtensions, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("previewExtensions", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_previewExtensions, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("previewExtensions", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_previewExtensions, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("sample", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_sample, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("sample", NULL, arginfo_class_RatchetRelay_Admin_TopicsInterface_sample, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -627,10 +913,12 @@ static const zend_function_entry class_RatchetRelay_Admin_AclsInterface_methods[
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Admin_AclsInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Admin_AclsInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("change", NULL, arginfo_class_RatchetRelay_Admin_AclsInterface_change, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("change", NULL, arginfo_class_RatchetRelay_Admin_AclsInterface_change, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -664,6 +952,7 @@ static const zend_function_entry class_RatchetRelay_Admin_ExtensionsInterface_me
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("call", NULL, arginfo_class_RatchetRelay_Admin_ExtensionsInterface_call, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("call", NULL, arginfo_class_RatchetRelay_Admin_ExtensionsInterface_call, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -679,10 +968,210 @@ static const zend_function_entry class_RatchetRelay_Admin_ExtensionReply_methods
 	ZEND_FE_END
 };
 
+static const zend_function_entry class_RatchetRelay_Cluster_ClusterInterface_methods[] = {
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("nodes", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_nodes, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("nodes", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_nodes, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("groups", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_groups, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("groups", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_groups, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("settings", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_settings, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("settings", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_settings, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("health", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_health, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("health", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_health, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("listNodes", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_listNodes, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("listNodes", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_listNodes, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("nodeHealth", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_nodeHealth, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("nodeHealth", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_nodeHealth, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("listGroups", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_listGroups, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("listGroups", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_listGroups, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("getSettings", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_getSettings, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("getSettings", NULL, arginfo_class_RatchetRelay_Cluster_ClusterInterface_getSettings, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_Cluster_methods[] = {
+	ZEND_ME(RatchetRelay_Cluster_Cluster, __construct, arginfo_class_RatchetRelay_Cluster_Cluster___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(RatchetRelay_Cluster_Cluster, nodes, arginfo_class_RatchetRelay_Cluster_Cluster_nodes, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Cluster, groups, arginfo_class_RatchetRelay_Cluster_Cluster_groups, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Cluster, settings, arginfo_class_RatchetRelay_Cluster_Cluster_settings, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Cluster, health, arginfo_class_RatchetRelay_Cluster_Cluster_health, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Cluster, listNodes, arginfo_class_RatchetRelay_Cluster_Cluster_listNodes, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Cluster, nodeHealth, arginfo_class_RatchetRelay_Cluster_Cluster_nodeHealth, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Cluster, listGroups, arginfo_class_RatchetRelay_Cluster_Cluster_listGroups, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Cluster, getSettings, arginfo_class_RatchetRelay_Cluster_Cluster_getSettings, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_NodesInterface_methods[] = {
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("health", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_health, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("health", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_health, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("add", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_add, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("add", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_add, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("addReadOnly", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_addReadOnly, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("addReadOnly", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_addReadOnly, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("promote", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_promote, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("promote", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_promote, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("remove", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_remove, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("remove", NULL, arginfo_class_RatchetRelay_Cluster_NodesInterface_remove, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_Nodes_methods[] = {
+	ZEND_ME(RatchetRelay_Cluster_Nodes, __construct, arginfo_class_RatchetRelay_Cluster_Nodes___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(RatchetRelay_Cluster_Nodes, list, arginfo_class_RatchetRelay_Cluster_Nodes_list, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Nodes, health, arginfo_class_RatchetRelay_Cluster_Nodes_health, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Nodes, add, arginfo_class_RatchetRelay_Cluster_Nodes_add, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Nodes, addReadOnly, arginfo_class_RatchetRelay_Cluster_Nodes_addReadOnly, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Nodes, promote, arginfo_class_RatchetRelay_Cluster_Nodes_promote, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Nodes, remove, arginfo_class_RatchetRelay_Cluster_Nodes_remove, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_NodeInfo_methods[] = {
+	ZEND_ME(RatchetRelay_Cluster_NodeInfo, __construct, arginfo_class_RatchetRelay_Cluster_NodeInfo___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_NodeHealth_methods[] = {
+	ZEND_ME(RatchetRelay_Cluster_NodeHealth, __construct, arginfo_class_RatchetRelay_Cluster_NodeHealth___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_ClusterHealth_methods[] = {
+	ZEND_ME(RatchetRelay_Cluster_ClusterHealth, __construct, arginfo_class_RatchetRelay_Cluster_ClusterHealth___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_DataGroupsInterface_methods[] = {
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("list", NULL, arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("transferLeader", NULL, arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_transferLeader, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("transferLeader", NULL, arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_transferLeader, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_DataGroups_methods[] = {
+	ZEND_ME(RatchetRelay_Cluster_DataGroups, __construct, arginfo_class_RatchetRelay_Cluster_DataGroups___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(RatchetRelay_Cluster_DataGroups, list, arginfo_class_RatchetRelay_Cluster_DataGroups_list, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_DataGroups, transferLeader, arginfo_class_RatchetRelay_Cluster_DataGroups_transferLeader, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_DataGroupInfo_methods[] = {
+	ZEND_ME(RatchetRelay_Cluster_DataGroupInfo, __construct, arginfo_class_RatchetRelay_Cluster_DataGroupInfo___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_SettingsInterface_methods[] = {
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("get", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_get, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("get", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_get, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("setMaxFrameBytes", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxFrameBytes, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("setMaxFrameBytes", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxFrameBytes, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("setMaxInflightAppends", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxInflightAppends, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("setMaxInflightAppends", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxInflightAppends, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("setMinVoters", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMinVoters, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("setMinVoters", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMinVoters, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY("setMaxGroups", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxGroups, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY("setMaxGroups", NULL, arginfo_class_RatchetRelay_Cluster_SettingsInterface_setMaxGroups, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
+#endif
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_Settings_methods[] = {
+	ZEND_ME(RatchetRelay_Cluster_Settings, __construct, arginfo_class_RatchetRelay_Cluster_Settings___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(RatchetRelay_Cluster_Settings, get, arginfo_class_RatchetRelay_Cluster_Settings_get, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Settings, setMaxFrameBytes, arginfo_class_RatchetRelay_Cluster_Settings_setMaxFrameBytes, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Settings, setMaxInflightAppends, arginfo_class_RatchetRelay_Cluster_Settings_setMaxInflightAppends, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Settings, setMinVoters, arginfo_class_RatchetRelay_Cluster_Settings_setMinVoters, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_Settings, setMaxGroups, arginfo_class_RatchetRelay_Cluster_Settings_setMaxGroups, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_SettingResult_methods[] = {
+	ZEND_ME(RatchetRelay_Cluster_SettingResult, __construct, arginfo_class_RatchetRelay_Cluster_SettingResult___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_ClusterSettings_methods[] = {
+	ZEND_ME(RatchetRelay_Cluster_ClusterSettings, __construct, arginfo_class_RatchetRelay_Cluster_ClusterSettings___construct, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_ClusterSettings, defaults, arginfo_class_RatchetRelay_Cluster_ClusterSettings_defaults, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Cluster_ClusterFounder_methods[] = {
+	ZEND_ME(RatchetRelay_Cluster_ClusterFounder, __construct, arginfo_class_RatchetRelay_Cluster_ClusterFounder___construct, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_ClusterFounder, found, arginfo_class_RatchetRelay_Cluster_ClusterFounder_found, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
 static const zend_function_entry class_RatchetRelay_Exception_RatchetException_methods[] = {
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY("isRetryable", NULL, arginfo_class_RatchetRelay_Exception_RatchetException_isRetryable, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 #else
+	ZEND_RAW_FENTRY("isRetryable", NULL, arginfo_class_RatchetRelay_Exception_RatchetException_isRetryable, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT)
 #endif
 	ZEND_FE_END
 };
@@ -717,6 +1206,29 @@ static const zend_function_entry class_RatchetRelay_Exception_StaleVersionExcept
 static const zend_function_entry class_RatchetRelay_Exception_CreatedButNotReadException_methods[] = {
 	ZEND_ME(RatchetRelay_Exception_CreatedButNotReadException, __construct, arginfo_class_RatchetRelay_Exception_CreatedButNotReadException___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Exception_CreatedButNotReadException, isRetryable, arginfo_class_RatchetRelay_Exception_CreatedButNotReadException_isRetryable, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Exception_ChangePendingException_methods[] = {
+	ZEND_ME(RatchetRelay_Exception_ChangePendingException, isRetryable, arginfo_class_RatchetRelay_Exception_ChangePendingException_isRetryable, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Exception_FoundingIncompleteException_methods[] = {
+	ZEND_ME(RatchetRelay_Exception_FoundingIncompleteException, __construct, arginfo_class_RatchetRelay_Exception_FoundingIncompleteException___construct, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Exception_FoundingIncompleteException, isRetryable, arginfo_class_RatchetRelay_Exception_FoundingIncompleteException_isRetryable, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Exception_LeaderTransferFailedException_methods[] = {
+	ZEND_ME(RatchetRelay_Exception_LeaderTransferFailedException, __construct, arginfo_class_RatchetRelay_Exception_LeaderTransferFailedException___construct, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Exception_LeaderTransferFailedException, isRetryable, arginfo_class_RatchetRelay_Exception_LeaderTransferFailedException_isRetryable, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_RatchetRelay_Exception_NodeHoldsMemberListException_methods[] = {
+	ZEND_ME(RatchetRelay_Exception_NodeHoldsMemberListException, __construct, arginfo_class_RatchetRelay_Exception_NodeHoldsMemberListException___construct, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Exception_NodeHoldsMemberListException, isRetryable, arginfo_class_RatchetRelay_Exception_NodeHoldsMemberListException_isRetryable, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -1745,6 +2257,507 @@ static zend_class_entry *register_class_RatchetRelay_Admin_ExtensionReply(void)
 	return class_entry;
 }
 
+static zend_class_entry *register_class_RatchetRelay_Cluster_ClusterInterface(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "ClusterInterface", class_RatchetRelay_Cluster_ClusterInterface_methods);
+	class_entry = zend_register_internal_interface(&ce);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_Cluster(zend_class_entry *class_entry_RatchetRelay_Cluster_ClusterInterface)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "Cluster", class_RatchetRelay_Cluster_Cluster_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE;
+#endif
+	zend_class_implements(class_entry, 1, class_entry_RatchetRelay_Cluster_ClusterInterface);
+
+	zval property_client_default_value;
+	ZVAL_UNDEF(&property_client_default_value);
+	zend_string *property_client_name = zend_string_init("client", sizeof("client") - 1, true);
+	zend_string *property_client_class_RatchetRelay_Client = zend_string_init("RatchetRelay\\Client", sizeof("RatchetRelay\\Client")-1, 1);
+	zend_declare_typed_property(class_entry, property_client_name, &property_client_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_client_class_RatchetRelay_Client, 0, 0));
+	zend_string_release_ex(property_client_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_NodesInterface(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "NodesInterface", class_RatchetRelay_Cluster_NodesInterface_methods);
+	class_entry = zend_register_internal_interface(&ce);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_Nodes(zend_class_entry *class_entry_RatchetRelay_Cluster_NodesInterface)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "Nodes", class_RatchetRelay_Cluster_Nodes_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE;
+#endif
+	zend_class_implements(class_entry, 1, class_entry_RatchetRelay_Cluster_NodesInterface);
+
+	zval property_client_default_value;
+	ZVAL_UNDEF(&property_client_default_value);
+	zend_string *property_client_name = zend_string_init("client", sizeof("client") - 1, true);
+	zend_string *property_client_class_RatchetRelay_Client = zend_string_init("RatchetRelay\\Client", sizeof("RatchetRelay\\Client")-1, 1);
+	zend_declare_typed_property(class_entry, property_client_name, &property_client_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_client_class_RatchetRelay_Client, 0, 0));
+	zend_string_release_ex(property_client_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_WaitFor(void)
+{
+	zend_class_entry *class_entry = zend_register_internal_enum("RatchetRelay\\Cluster\\WaitFor", IS_UNDEF, NULL);
+
+	zend_enum_add_case_cstr(class_entry, "Member", NULL);
+
+	zend_enum_add_case_cstr(class_entry, "Voter", NULL);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_NodeInfo(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "NodeInfo", class_RatchetRelay_Cluster_NodeInfo_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES;
+#endif
+
+	zval property_id_default_value;
+	ZVAL_UNDEF(&property_id_default_value);
+	zend_string *property_id_name = zend_string_init("id", sizeof("id") - 1, true);
+	zend_declare_typed_property(class_entry, property_id_name, &property_id_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
+	zend_string_release_ex(property_id_name, true);
+
+	zval property_address_default_value;
+	ZVAL_UNDEF(&property_address_default_value);
+	zend_string *property_address_name = zend_string_init("address", sizeof("address") - 1, true);
+	zend_string *property_address_class_RatchetRelay_NodeAddress = zend_string_init("RatchetRelay\\\116odeAddress", sizeof("RatchetRelay\\\116odeAddress")-1, 1);
+	zend_declare_typed_property(class_entry, property_address_name, &property_address_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_address_class_RatchetRelay_NodeAddress, 0, 0));
+	zend_string_release_ex(property_address_name, true);
+
+	zval property_voting_default_value;
+	ZVAL_UNDEF(&property_voting_default_value);
+	zend_string *property_voting_name = zend_string_init("voting", sizeof("voting") - 1, true);
+	zend_declare_typed_property(class_entry, property_voting_name, &property_voting_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_BOOL));
+	zend_string_release_ex(property_voting_name, true);
+
+	zval property_readOnly_default_value;
+	ZVAL_UNDEF(&property_readOnly_default_value);
+	zend_string *property_readOnly_name = zend_string_init("readOnly", sizeof("readOnly") - 1, true);
+	zend_declare_typed_property(class_entry, property_readOnly_name, &property_readOnly_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_BOOL));
+	zend_string_release_ex(property_readOnly_name, true);
+
+	zval property_answeringNode_default_value;
+	ZVAL_UNDEF(&property_answeringNode_default_value);
+	zend_string *property_answeringNode_name = zend_string_init("answeringNode", sizeof("answeringNode") - 1, true);
+	zend_declare_typed_property(class_entry, property_answeringNode_name, &property_answeringNode_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_BOOL));
+	zend_string_release_ex(property_answeringNode_name, true);
+
+	zval property_health_default_value;
+	ZVAL_UNDEF(&property_health_default_value);
+	zend_string *property_health_name = zend_string_init("health", sizeof("health") - 1, true);
+	zend_string *property_health_class_RatchetRelay_Cluster_NodeHealth = zend_string_init("RatchetRelay\\Cluster\\\116odeHealth", sizeof("RatchetRelay\\Cluster\\\116odeHealth")-1, 1);
+	zend_declare_typed_property(class_entry, property_health_name, &property_health_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_health_class_RatchetRelay_Cluster_NodeHealth, 0, 0));
+	zend_string_release_ex(property_health_name, true);
+
+	zval property_healthReportAgeMs_default_value;
+	ZVAL_UNDEF(&property_healthReportAgeMs_default_value);
+	zend_string *property_healthReportAgeMs_name = zend_string_init("healthReportAgeMs", sizeof("healthReportAgeMs") - 1, true);
+	zend_declare_typed_property(class_entry, property_healthReportAgeMs_name, &property_healthReportAgeMs_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG|MAY_BE_NULL));
+	zend_string_release_ex(property_healthReportAgeMs_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_NodeHealth(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "NodeHealth", class_RatchetRelay_Cluster_NodeHealth_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES;
+#endif
+
+	zval property_state_default_value;
+	ZVAL_UNDEF(&property_state_default_value);
+	zend_string *property_state_name = zend_string_init("state", sizeof("state") - 1, true);
+	zend_string *property_state_class_RatchetRelay_Cluster_HealthState = zend_string_init("RatchetRelay\\Cluster\\HealthState", sizeof("RatchetRelay\\Cluster\\HealthState")-1, 1);
+	zend_declare_typed_property(class_entry, property_state_name, &property_state_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_state_class_RatchetRelay_Cluster_HealthState, 0, 0));
+	zend_string_release_ex(property_state_name, true);
+
+	zval property_reasons_default_value;
+	ZVAL_UNDEF(&property_reasons_default_value);
+	zend_string *property_reasons_name = zend_string_init("reasons", sizeof("reasons") - 1, true);
+	zend_declare_typed_property(class_entry, property_reasons_name, &property_reasons_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_reasons_name, true);
+
+	zval property_unknownReasonBits_default_value;
+	ZVAL_UNDEF(&property_unknownReasonBits_default_value);
+	zend_string *property_unknownReasonBits_name = zend_string_init("unknownReasonBits", sizeof("unknownReasonBits") - 1, true);
+	zend_declare_typed_property(class_entry, property_unknownReasonBits_name, &property_unknownReasonBits_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
+	zend_string_release_ex(property_unknownReasonBits_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_HealthState(void)
+{
+	zend_class_entry *class_entry = zend_register_internal_enum("RatchetRelay\\Cluster\\HealthState", IS_UNDEF, NULL);
+
+	zend_enum_add_case_cstr(class_entry, "Ok", NULL);
+
+	zend_enum_add_case_cstr(class_entry, "Degraded", NULL);
+
+	zend_enum_add_case_cstr(class_entry, "Unhealthy", NULL);
+
+	zend_enum_add_case_cstr(class_entry, "Unknown", NULL);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_HealthReason(void)
+{
+	zend_class_entry *class_entry = zend_register_internal_enum("RatchetRelay\\Cluster\\HealthReason", IS_UNDEF, NULL);
+
+	zend_enum_add_case_cstr(class_entry, "ExtensionMissing", NULL);
+
+	zend_enum_add_case_cstr(class_entry, "ApplyStopped", NULL);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_ClusterHealth(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "ClusterHealth", class_RatchetRelay_Cluster_ClusterHealth_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES;
+#endif
+
+	zval property_worstState_default_value;
+	ZVAL_UNDEF(&property_worstState_default_value);
+	zend_string *property_worstState_name = zend_string_init("worstState", sizeof("worstState") - 1, true);
+	zend_string *property_worstState_class_RatchetRelay_Cluster_HealthState = zend_string_init("RatchetRelay\\Cluster\\HealthState", sizeof("RatchetRelay\\Cluster\\HealthState")-1, 1);
+	zend_declare_typed_property(class_entry, property_worstState_name, &property_worstState_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_worstState_class_RatchetRelay_Cluster_HealthState, 0, 0));
+	zend_string_release_ex(property_worstState_name, true);
+
+	zval property_nodes_default_value;
+	ZVAL_UNDEF(&property_nodes_default_value);
+	zend_string *property_nodes_name = zend_string_init("nodes", sizeof("nodes") - 1, true);
+	zend_declare_typed_property(class_entry, property_nodes_name, &property_nodes_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_nodes_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_DataGroupsInterface(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "DataGroupsInterface", class_RatchetRelay_Cluster_DataGroupsInterface_methods);
+	class_entry = zend_register_internal_interface(&ce);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_DataGroups(zend_class_entry *class_entry_RatchetRelay_Cluster_DataGroupsInterface)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "DataGroups", class_RatchetRelay_Cluster_DataGroups_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE;
+#endif
+	zend_class_implements(class_entry, 1, class_entry_RatchetRelay_Cluster_DataGroupsInterface);
+
+	zval property_client_default_value;
+	ZVAL_UNDEF(&property_client_default_value);
+	zend_string *property_client_name = zend_string_init("client", sizeof("client") - 1, true);
+	zend_string *property_client_class_RatchetRelay_Client = zend_string_init("RatchetRelay\\Client", sizeof("RatchetRelay\\Client")-1, 1);
+	zend_declare_typed_property(class_entry, property_client_name, &property_client_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_client_class_RatchetRelay_Client, 0, 0));
+	zend_string_release_ex(property_client_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_DataGroupInfo(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "DataGroupInfo", class_RatchetRelay_Cluster_DataGroupInfo_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES;
+#endif
+
+	zval property_name_default_value;
+	ZVAL_UNDEF(&property_name_default_value);
+	zend_declare_typed_property(class_entry, ZSTR_KNOWN(ZEND_STR_NAME), &property_name_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+
+	zval property_leader_default_value;
+	ZVAL_UNDEF(&property_leader_default_value);
+	zend_string *property_leader_name = zend_string_init("leader", sizeof("leader") - 1, true);
+	zend_string *property_leader_class_RatchetRelay_Cluster_NodeInfo = zend_string_init("RatchetRelay\\Cluster\\\116odeInfo", sizeof("RatchetRelay\\Cluster\\\116odeInfo")-1, 1);
+	zend_declare_typed_property(class_entry, property_leader_name, &property_leader_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_leader_class_RatchetRelay_Cluster_NodeInfo, 0, MAY_BE_NULL));
+	zend_string_release_ex(property_leader_name, true);
+
+	zval property_members_default_value;
+	ZVAL_UNDEF(&property_members_default_value);
+	zend_string *property_members_name = zend_string_init("members", sizeof("members") - 1, true);
+	zend_declare_typed_property(class_entry, property_members_name, &property_members_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_members_name, true);
+
+	zval property_voters_default_value;
+	ZVAL_UNDEF(&property_voters_default_value);
+	zend_string *property_voters_name = zend_string_init("voters", sizeof("voters") - 1, true);
+	zend_declare_typed_property(class_entry, property_voters_name, &property_voters_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_voters_name, true);
+
+	zval property_learners_default_value;
+	ZVAL_UNDEF(&property_learners_default_value);
+	zend_string *property_learners_name = zend_string_init("learners", sizeof("learners") - 1, true);
+	zend_declare_typed_property(class_entry, property_learners_name, &property_learners_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_learners_name, true);
+
+	zval property_topicCount_default_value;
+	ZVAL_UNDEF(&property_topicCount_default_value);
+	zend_string *property_topicCount_name = zend_string_init("topicCount", sizeof("topicCount") - 1, true);
+	zend_declare_typed_property(class_entry, property_topicCount_name, &property_topicCount_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
+	zend_string_release_ex(property_topicCount_name, true);
+
+	zval property_txlogBytes_default_value;
+	ZVAL_UNDEF(&property_txlogBytes_default_value);
+	zend_string *property_txlogBytes_name = zend_string_init("txlogBytes", sizeof("txlogBytes") - 1, true);
+	zend_declare_typed_property(class_entry, property_txlogBytes_name, &property_txlogBytes_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
+	zend_string_release_ex(property_txlogBytes_name, true);
+
+	zval property_zoneFilter_default_value;
+	ZVAL_UNDEF(&property_zoneFilter_default_value);
+	zend_string *property_zoneFilter_name = zend_string_init("zoneFilter", sizeof("zoneFilter") - 1, true);
+	zend_declare_typed_property(class_entry, property_zoneFilter_name, &property_zoneFilter_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING|MAY_BE_NULL));
+	zend_string_release_ex(property_zoneFilter_name, true);
+
+	zval property_tagFilters_default_value;
+	ZVAL_UNDEF(&property_tagFilters_default_value);
+	zend_string *property_tagFilters_name = zend_string_init("tagFilters", sizeof("tagFilters") - 1, true);
+	zend_declare_typed_property(class_entry, property_tagFilters_name, &property_tagFilters_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_tagFilters_name, true);
+
+	zval property_clusterGroup_default_value;
+	ZVAL_UNDEF(&property_clusterGroup_default_value);
+	zend_string *property_clusterGroup_name = zend_string_init("clusterGroup", sizeof("clusterGroup") - 1, true);
+	zend_declare_typed_property(class_entry, property_clusterGroup_name, &property_clusterGroup_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_BOOL));
+	zend_string_release_ex(property_clusterGroup_name, true);
+
+	zval property_defaultGroup_default_value;
+	ZVAL_UNDEF(&property_defaultGroup_default_value);
+	zend_string *property_defaultGroup_name = zend_string_init("defaultGroup", sizeof("defaultGroup") - 1, true);
+	zend_declare_typed_property(class_entry, property_defaultGroup_name, &property_defaultGroup_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_BOOL));
+	zend_string_release_ex(property_defaultGroup_name, true);
+
+	zval property_degraded_default_value;
+	ZVAL_UNDEF(&property_degraded_default_value);
+	zend_string *property_degraded_name = zend_string_init("degraded", sizeof("degraded") - 1, true);
+	zend_declare_typed_property(class_entry, property_degraded_name, &property_degraded_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_BOOL));
+	zend_string_release_ex(property_degraded_name, true);
+
+	zval property_hostedByAnsweringNode_default_value;
+	ZVAL_UNDEF(&property_hostedByAnsweringNode_default_value);
+	zend_string *property_hostedByAnsweringNode_name = zend_string_init("hostedByAnsweringNode", sizeof("hostedByAnsweringNode") - 1, true);
+	zend_declare_typed_property(class_entry, property_hostedByAnsweringNode_name, &property_hostedByAnsweringNode_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_BOOL));
+	zend_string_release_ex(property_hostedByAnsweringNode_name, true);
+
+	zval property_leaderTransferRunning_default_value;
+	ZVAL_UNDEF(&property_leaderTransferRunning_default_value);
+	zend_string *property_leaderTransferRunning_name = zend_string_init("leaderTransferRunning", sizeof("leaderTransferRunning") - 1, true);
+	zend_declare_typed_property(class_entry, property_leaderTransferRunning_name, &property_leaderTransferRunning_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_BOOL));
+	zend_string_release_ex(property_leaderTransferRunning_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_SettingsInterface(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "SettingsInterface", class_RatchetRelay_Cluster_SettingsInterface_methods);
+	class_entry = zend_register_internal_interface(&ce);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_Settings(zend_class_entry *class_entry_RatchetRelay_Cluster_SettingsInterface)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "Settings", class_RatchetRelay_Cluster_Settings_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE;
+#endif
+	zend_class_implements(class_entry, 1, class_entry_RatchetRelay_Cluster_SettingsInterface);
+
+	zval property_client_default_value;
+	ZVAL_UNDEF(&property_client_default_value);
+	zend_string *property_client_name = zend_string_init("client", sizeof("client") - 1, true);
+	zend_string *property_client_class_RatchetRelay_Client = zend_string_init("RatchetRelay\\Client", sizeof("RatchetRelay\\Client")-1, 1);
+	zend_declare_typed_property(class_entry, property_client_name, &property_client_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_client_class_RatchetRelay_Client, 0, 0));
+	zend_string_release_ex(property_client_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_SettingResult(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "SettingResult", class_RatchetRelay_Cluster_SettingResult_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES;
+#endif
+
+	zval property_restartRequired_default_value;
+	ZVAL_UNDEF(&property_restartRequired_default_value);
+	zend_string *property_restartRequired_name = zend_string_init("restartRequired", sizeof("restartRequired") - 1, true);
+	zend_declare_typed_property(class_entry, property_restartRequired_name, &property_restartRequired_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_BOOL));
+	zend_string_release_ex(property_restartRequired_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_ClusterSettings(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "ClusterSettings", class_RatchetRelay_Cluster_ClusterSettings_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES;
+#endif
+
+	zval property_maxFrameBytes_default_value;
+	ZVAL_UNDEF(&property_maxFrameBytes_default_value);
+	zend_string *property_maxFrameBytes_name = zend_string_init("maxFrameBytes", sizeof("maxFrameBytes") - 1, true);
+	zend_declare_typed_property(class_entry, property_maxFrameBytes_name, &property_maxFrameBytes_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
+	zend_string_release_ex(property_maxFrameBytes_name, true);
+
+	zval property_maxInflightAppends_default_value;
+	ZVAL_UNDEF(&property_maxInflightAppends_default_value);
+	zend_string *property_maxInflightAppends_name = zend_string_init("maxInflightAppends", sizeof("maxInflightAppends") - 1, true);
+	zend_declare_typed_property(class_entry, property_maxInflightAppends_name, &property_maxInflightAppends_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
+	zend_string_release_ex(property_maxInflightAppends_name, true);
+
+	zval property_minVoters_default_value;
+	ZVAL_UNDEF(&property_minVoters_default_value);
+	zend_string *property_minVoters_name = zend_string_init("minVoters", sizeof("minVoters") - 1, true);
+	zend_declare_typed_property(class_entry, property_minVoters_name, &property_minVoters_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
+	zend_string_release_ex(property_minVoters_name, true);
+
+	zval property_maxGroups_default_value;
+	ZVAL_UNDEF(&property_maxGroups_default_value);
+	zend_string *property_maxGroups_name = zend_string_init("maxGroups", sizeof("maxGroups") - 1, true);
+	zend_declare_typed_property(class_entry, property_maxGroups_name, &property_maxGroups_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
+	zend_string_release_ex(property_maxGroups_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Cluster_ClusterFounder(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Cluster", "ClusterFounder", class_RatchetRelay_Cluster_ClusterFounder_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE;
+#endif
+
+	zval property_nodes_default_value;
+	ZVAL_UNDEF(&property_nodes_default_value);
+	zend_string *property_nodes_name = zend_string_init("nodes", sizeof("nodes") - 1, true);
+	zend_declare_typed_property(class_entry, property_nodes_name, &property_nodes_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_nodes_name, true);
+
+	zval property_tls_default_value;
+	ZVAL_UNDEF(&property_tls_default_value);
+	zend_string *property_tls_name = zend_string_init("tls", sizeof("tls") - 1, true);
+	zend_string *property_tls_class_RatchetRelay_TlsConfig = zend_string_init("RatchetRelay\\TlsConfig", sizeof("RatchetRelay\\TlsConfig")-1, 1);
+	zend_declare_typed_property(class_entry, property_tls_name, &property_tls_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_tls_class_RatchetRelay_TlsConfig, 0, 0));
+	zend_string_release_ex(property_tls_name, true);
+
+	zval property_serverIdentity_default_value;
+	ZVAL_UNDEF(&property_serverIdentity_default_value);
+	zend_string *property_serverIdentity_name = zend_string_init("serverIdentity", sizeof("serverIdentity") - 1, true);
+	zend_declare_typed_property(class_entry, property_serverIdentity_name, &property_serverIdentity_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+	zend_string_release_ex(property_serverIdentity_name, true);
+
+	zval property_voters_default_value;
+	ZVAL_UNDEF(&property_voters_default_value);
+	zend_string *property_voters_name = zend_string_init("voters", sizeof("voters") - 1, true);
+	zend_declare_typed_property(class_entry, property_voters_name, &property_voters_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
+	zend_string_release_ex(property_voters_name, true);
+
+	zval property_settings_default_value;
+	ZVAL_UNDEF(&property_settings_default_value);
+	zend_string *property_settings_name = zend_string_init("settings", sizeof("settings") - 1, true);
+	zend_string *property_settings_class_RatchetRelay_Cluster_ClusterSettings = zend_string_init("RatchetRelay\\Cluster\\ClusterSettings", sizeof("RatchetRelay\\Cluster\\ClusterSettings")-1, 1);
+	zend_declare_typed_property(class_entry, property_settings_name, &property_settings_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_settings_class_RatchetRelay_Cluster_ClusterSettings, 0, 0));
+	zend_string_release_ex(property_settings_name, true);
+
+	zval property_timeoutMs_default_value;
+	ZVAL_UNDEF(&property_timeoutMs_default_value);
+	zend_string *property_timeoutMs_name = zend_string_init("timeoutMs", sizeof("timeoutMs") - 1, true);
+	zend_declare_typed_property(class_entry, property_timeoutMs_name, &property_timeoutMs_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
+	zend_string_release_ex(property_timeoutMs_name, true);
+
+	return class_entry;
+}
+
 static zend_class_entry *register_class_RatchetRelay_Exception_RatchetException(zend_class_entry *class_entry_RuntimeException)
 {
 	zend_class_entry ce, *class_entry;
@@ -1889,6 +2902,92 @@ static zend_class_entry *register_class_RatchetRelay_Exception_CreatedButNotRead
 	zend_string *property_topicId_name = zend_string_init("topicId", sizeof("topicId") - 1, true);
 	zend_declare_typed_property(class_entry, property_topicId_name, &property_topicId_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
 	zend_string_release_ex(property_topicId_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Exception_ChangePendingException(zend_class_entry *class_entry_RatchetRelay_Exception_RatchetException)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Exception", "ChangePendingException", class_RatchetRelay_Exception_ChangePendingException_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_RatchetRelay_Exception_RatchetException, ZEND_ACC_FINAL);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, class_entry_RatchetRelay_Exception_RatchetException);
+	class_entry->ce_flags |= ZEND_ACC_FINAL;
+#endif
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Exception_FoundingIncompleteException(zend_class_entry *class_entry_RatchetRelay_Exception_RatchetException)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Exception", "FoundingIncompleteException", class_RatchetRelay_Exception_FoundingIncompleteException_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_RatchetRelay_Exception_RatchetException, ZEND_ACC_FINAL);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, class_entry_RatchetRelay_Exception_RatchetException);
+	class_entry->ce_flags |= ZEND_ACC_FINAL;
+#endif
+
+	zval property_committedNodes_default_value;
+	ZVAL_UNDEF(&property_committedNodes_default_value);
+	zend_string *property_committedNodes_name = zend_string_init("committedNodes", sizeof("committedNodes") - 1, true);
+	zend_declare_typed_property(class_entry, property_committedNodes_name, &property_committedNodes_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_committedNodes_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Exception_LeaderTransferFailedException(zend_class_entry *class_entry_RatchetRelay_Exception_RatchetException)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Exception", "LeaderTransferFailedException", class_RatchetRelay_Exception_LeaderTransferFailedException_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_RatchetRelay_Exception_RatchetException, ZEND_ACC_FINAL);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, class_entry_RatchetRelay_Exception_RatchetException);
+	class_entry->ce_flags |= ZEND_ACC_FINAL;
+#endif
+
+	zval property_group_default_value;
+	ZVAL_UNDEF(&property_group_default_value);
+	zend_string *property_group_name = zend_string_init("group", sizeof("group") - 1, true);
+	zend_declare_typed_property(class_entry, property_group_name, &property_group_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+	zend_string_release_ex(property_group_name, true);
+
+	zval property_leader_default_value;
+	ZVAL_UNDEF(&property_leader_default_value);
+	zend_string *property_leader_name = zend_string_init("leader", sizeof("leader") - 1, true);
+	zend_string *property_leader_class_RatchetRelay_Cluster_NodeInfo = zend_string_init("RatchetRelay\\Cluster\\\116odeInfo", sizeof("RatchetRelay\\Cluster\\\116odeInfo")-1, 1);
+	zend_declare_typed_property(class_entry, property_leader_name, &property_leader_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_leader_class_RatchetRelay_Cluster_NodeInfo, 0, MAY_BE_NULL));
+	zend_string_release_ex(property_leader_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_RatchetRelay_Exception_NodeHoldsMemberListException(zend_class_entry *class_entry_RatchetRelay_Exception_RatchetException)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "RatchetRelay\\Exception", "NodeHoldsMemberListException", class_RatchetRelay_Exception_NodeHoldsMemberListException_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_RatchetRelay_Exception_RatchetException, ZEND_ACC_FINAL);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, class_entry_RatchetRelay_Exception_RatchetException);
+	class_entry->ce_flags |= ZEND_ACC_FINAL;
+#endif
+
+	zval property_node_default_value;
+	ZVAL_UNDEF(&property_node_default_value);
+	zend_string *property_node_name = zend_string_init("node", sizeof("node") - 1, true);
+	zend_string *property_node_class_RatchetRelay_NodeAddress = zend_string_init("RatchetRelay\\\116odeAddress", sizeof("RatchetRelay\\\116odeAddress")-1, 1);
+	zend_declare_typed_property(class_entry, property_node_name, &property_node_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_node_class_RatchetRelay_NodeAddress, 0, 0));
+	zend_string_release_ex(property_node_name, true);
 
 	return class_entry;
 }

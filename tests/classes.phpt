@@ -9,6 +9,14 @@ var_dump(count($ext->getFunctions()));
 $names = array_keys($ext->getClasses());
 sort($names);
 echo implode("\n", $names), "\n";
+
+/* Every interface declares its methods, on every PHP version. */
+foreach ($ext->getClasses() as $class) {
+    if ($class->isInterface() && count($class->getMethods()) === 0) {
+        echo $class->getName(), " has no methods\n";
+    }
+}
+
 var_dump(ini_get('ratchet.persistent'), ini_get('ratchet.max_persistent'));
 ?>
 --EXPECT--
@@ -39,9 +47,31 @@ RatchetRelay\Admin\Topics
 RatchetRelay\Admin\TopicsInterface
 RatchetRelay\Client
 RatchetRelay\ClientInterface
+RatchetRelay\Cluster\Cluster
+RatchetRelay\Cluster\ClusterFounder
+RatchetRelay\Cluster\ClusterHealth
+RatchetRelay\Cluster\ClusterInterface
+RatchetRelay\Cluster\ClusterSettings
+RatchetRelay\Cluster\DataGroupInfo
+RatchetRelay\Cluster\DataGroups
+RatchetRelay\Cluster\DataGroupsInterface
+RatchetRelay\Cluster\HealthReason
+RatchetRelay\Cluster\HealthState
+RatchetRelay\Cluster\NodeHealth
+RatchetRelay\Cluster\NodeInfo
+RatchetRelay\Cluster\Nodes
+RatchetRelay\Cluster\NodesInterface
+RatchetRelay\Cluster\SettingResult
+RatchetRelay\Cluster\Settings
+RatchetRelay\Cluster\SettingsInterface
+RatchetRelay\Cluster\WaitFor
+RatchetRelay\Exception\ChangePendingException
 RatchetRelay\Exception\ConnectionException
 RatchetRelay\Exception\CreatedButNotReadException
 RatchetRelay\Exception\ErrorCode
+RatchetRelay\Exception\FoundingIncompleteException
+RatchetRelay\Exception\LeaderTransferFailedException
+RatchetRelay\Exception\NodeHoldsMemberListException
 RatchetRelay\Exception\RatchetException
 RatchetRelay\Exception\RejectedException
 RatchetRelay\Exception\ServerException

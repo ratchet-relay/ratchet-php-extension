@@ -117,7 +117,7 @@ VALUE_CONSTRUCTOR(RatchetRelay_Admin_ExtensionReply)
 
 /* The service objects: each holds the client whose connection it uses. */
 
-static void service_new(zval *rv, zend_class_entry *ce, zend_object *client)
+void ratchet_service_new(zval *rv, zend_class_entry *ce, zend_object *client)
 {
 	zval zc;
 
@@ -126,8 +126,7 @@ static void service_new(zval *rv, zend_class_entry *ce, zend_object *client)
 	zend_update_property(ce, Z_OBJ_P(rv), ZEND_STRL("client"), &zc);
 }
 
-/* The client of a service object. NULL with an exception when the object was not made here. */
-static zend_object *service_client(zval *this)
+zend_object *ratchet_service_client(zval *this)
 {
 	zval rv;
 	zval *zv = get(this, ZEND_STRL("client"), &rv);
@@ -143,20 +142,20 @@ ZEND_METHOD(RatchetRelay_Client, admin)
 		RETURN_THROWS();
 	}
 
-	service_new(return_value, ratchet_ce_admin, Z_OBJ_P(ZEND_THIS));
+	ratchet_service_new(return_value, ratchet_ce_admin, Z_OBJ_P(ZEND_THIS));
 }
 
 static void admin_service(INTERNAL_FUNCTION_PARAMETERS, zend_class_entry *ce)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	zend_object *client = service_client(ZEND_THIS);
+	zend_object *client = ratchet_service_client(ZEND_THIS);
 
 	if (client == NULL) {
 		RETURN_THROWS();
 	}
 
-	service_new(return_value, ce, client);
+	ratchet_service_new(return_value, ce, client);
 }
 
 ZEND_METHOD(RatchetRelay_Admin_Admin, topics)
@@ -674,7 +673,7 @@ ZEND_METHOD(RatchetRelay_Admin_Topics, create)
 		o.extensions = extensions;
 	}
 
-	zend_object *client = service_client(ZEND_THIS);
+	zend_object *client = ratchet_service_client(ZEND_THIS);
 	rrc_conn_t *conn = client != NULL ? ratchet_client_acquire(client) : NULL;
 
 	if (conn == NULL) {
@@ -728,7 +727,7 @@ ZEND_METHOD(RatchetRelay_Admin_Topics, create)
 /* Read the topics of a pattern. False with an exception. */
 static bool topics_read(zval *this, const char *pattern, rrc_topic_info_t **topics, size_t *count)
 {
-	zend_object *client = service_client(this);
+	zend_object *client = ratchet_service_client(this);
 	rrc_conn_t *conn = client != NULL ? ratchet_client_acquire(client) : NULL;
 
 	if (conn == NULL) {
@@ -848,7 +847,7 @@ static void topics_alter(INTERNAL_FUNCTION_PARAMETERS, bool dry_run)
 		c.segment_bytes = (uint64_t) Z_LVAL_P(segment);
 	}
 
-	zend_object *client = service_client(ZEND_THIS);
+	zend_object *client = ratchet_service_client(ZEND_THIS);
 	rrc_conn_t *conn = client != NULL ? ratchet_client_acquire(client) : NULL;
 
 	if (conn == NULL) {
@@ -907,7 +906,7 @@ static void topics_drop(INTERNAL_FUNCTION_PARAMETERS, bool dry_run)
 		Z_PARAM_PATH_STR(name)
 	ZEND_PARSE_PARAMETERS_END();
 
-	zend_object *client = service_client(ZEND_THIS);
+	zend_object *client = ratchet_service_client(ZEND_THIS);
 	rrc_conn_t *conn = client != NULL ? ratchet_client_acquire(client) : NULL;
 
 	if (conn == NULL) {
@@ -974,7 +973,7 @@ static void topics_extensions(INTERNAL_FUNCTION_PARAMETERS, bool dry_run)
 		RETURN_THROWS();
 	}
 
-	zend_object *client = service_client(ZEND_THIS);
+	zend_object *client = ratchet_service_client(ZEND_THIS);
 	rrc_conn_t *conn = client != NULL ? ratchet_client_acquire(client) : NULL;
 
 	if (conn == NULL) {
@@ -1043,7 +1042,7 @@ ZEND_METHOD(RatchetRelay_Admin_Topics, sample)
 		RETURN_THROWS();
 	}
 
-	zend_object *client = service_client(ZEND_THIS);
+	zend_object *client = ratchet_service_client(ZEND_THIS);
 	rrc_conn_t *conn = client != NULL ? ratchet_client_acquire(client) : NULL;
 
 	if (conn == NULL) {
@@ -1236,7 +1235,7 @@ ZEND_METHOD(RatchetRelay_Admin_Acls, list)
 		RETURN_THROWS();
 	}
 
-	zend_object *client = service_client(ZEND_THIS);
+	zend_object *client = ratchet_service_client(ZEND_THIS);
 	rrc_conn_t *conn = client != NULL ? ratchet_client_acquire(client) : NULL;
 
 	if (conn == NULL) {
@@ -1298,7 +1297,7 @@ ZEND_METHOD(RatchetRelay_Admin_Acls, change)
 		RETURN_THROWS();
 	}
 
-	zend_object *client = service_client(ZEND_THIS);
+	zend_object *client = ratchet_service_client(ZEND_THIS);
 	rrc_conn_t *conn = client != NULL ? ratchet_client_acquire(client) : NULL;
 
 	if (conn == NULL) {
@@ -1368,7 +1367,7 @@ ZEND_METHOD(RatchetRelay_Admin_Extensions, call)
 		RETURN_THROWS();
 	}
 
-	zend_object *client = service_client(ZEND_THIS);
+	zend_object *client = ratchet_service_client(ZEND_THIS);
 	rrc_conn_t *conn = client != NULL ? ratchet_client_acquire(client) : NULL;
 
 	if (conn == NULL) {

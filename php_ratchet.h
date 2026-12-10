@@ -68,6 +68,24 @@ extern zend_class_entry *ratchet_ce_acl_action;
 extern zend_class_entry *ratchet_ce_acl_change;
 extern zend_class_entry *ratchet_ce_extensions;
 extern zend_class_entry *ratchet_ce_extension_reply;
+extern zend_class_entry *ratchet_ce_cluster;
+extern zend_class_entry *ratchet_ce_nodes;
+extern zend_class_entry *ratchet_ce_wait_for;
+extern zend_class_entry *ratchet_ce_node_info;
+extern zend_class_entry *ratchet_ce_node_health;
+extern zend_class_entry *ratchet_ce_health_state;
+extern zend_class_entry *ratchet_ce_health_reason;
+extern zend_class_entry *ratchet_ce_cluster_health;
+extern zend_class_entry *ratchet_ce_data_groups;
+extern zend_class_entry *ratchet_ce_data_group_info;
+extern zend_class_entry *ratchet_ce_settings;
+extern zend_class_entry *ratchet_ce_setting_result;
+extern zend_class_entry *ratchet_ce_cluster_settings;
+extern zend_class_entry *ratchet_ce_cluster_founder;
+extern zend_class_entry *ratchet_ce_change_pending_exception;
+extern zend_class_entry *ratchet_ce_founding_incomplete_exception;
+extern zend_class_entry *ratchet_ce_leader_transfer_failed_exception;
+extern zend_class_entry *ratchet_ce_node_holds_member_list_exception;
 
 /* Set the object handlers of the classes with a struct of their own. Called once, in MINIT. */
 void ratchet_client_minit(void);
@@ -89,6 +107,30 @@ bool ratchet_host_check(const char *host, size_t len, zend_long port, uint32_t a
 /* Parse "host:port" or "[ipv6]:port". On failure a ValueError for arg_num is thrown. */
 bool ratchet_host_port_parse(const char *text, size_t len, uint32_t arg_num, zend_string **host,
                              zend_long *port);
+
+/* Read a NodeAddress object. The host is not copied. False with an exception when it is not set. */
+bool ratchet_node_address_read(zval *address, zend_string **host, zend_long *port);
+
+/* Make a NodeAddress object. */
+void ratchet_node_address_new(zval *rv, const char *host, uint16_t port);
+
+/*
+ * Check a server identity as Client does: not empty, and a "*" only as the last character of a
+ * longer text. False with a ValueError for argument arg_num.
+ */
+bool ratchet_server_identity_check(const zend_string *server_id, uint32_t arg_num);
+
+/*
+ * Read the three files of a TlsConfig object. The strings are not copied. False with an exception
+ * when the object is not constructed.
+ */
+bool ratchet_tls_files(zval *tls, zend_string **cert, zend_string **key, zend_string **ca);
+
+/* Make a service object of class ce that uses the connection of a Client object. */
+void ratchet_service_new(zval *rv, zend_class_entry *ce, zend_object *client);
+
+/* The Client object of a service object. NULL with an exception when it was not made here. */
+zend_object *ratchet_service_client(zval *service);
 
 /* The 16 bytes of a MessageId object. */
 const uint8_t *ratchet_message_id_bytes(zend_object *obj);
@@ -112,6 +154,12 @@ rrc_conn_t *ratchet_client_acquire(zend_object *client);
  * TOPIC_VERSION and ACL_VERSION throw a StaleVersionException.
  */
 bool ratchet_client_finish(zend_object *client, rrc_status_t rc, const char *what, bool stale);
+
+/*
+ * The options of a new connection with the files and the timeouts of a Client object, to the node
+ * that conn is on. The strings belong to the client and to conn.
+ */
+void ratchet_client_options(zend_object *client, const rrc_conn_t *conn, rrc_options_t *opts);
 
 /*
  * The constructor of a result value: one argument per property, in the order the class declares

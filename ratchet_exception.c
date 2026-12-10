@@ -183,6 +183,92 @@ ZEND_METHOD(RatchetRelay_Exception_CreatedButNotReadException, isRetryable)
 	RETURN_FALSE;
 }
 
+ZEND_METHOD(RatchetRelay_Exception_ChangePendingException, isRetryable)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+
+	RETURN_FALSE;
+}
+
+ZEND_METHOD(RatchetRelay_Exception_FoundingIncompleteException, __construct)
+{
+	zend_string *message;
+	zval *nodes;
+
+	ZEND_PARSE_PARAMETERS_START(2, 2)
+		Z_PARAM_STR(message)
+		Z_PARAM_ARRAY(nodes)
+	ZEND_PARSE_PARAMETERS_END();
+
+	zend_object *this = Z_OBJ_P(ZEND_THIS);
+
+	exception_set_message(this, message);
+	zend_update_property(ratchet_ce_founding_incomplete_exception, this,
+	                     ZEND_STRL("committedNodes"), nodes);
+}
+
+ZEND_METHOD(RatchetRelay_Exception_FoundingIncompleteException, isRetryable)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+
+	RETURN_FALSE;
+}
+
+ZEND_METHOD(RatchetRelay_Exception_LeaderTransferFailedException, __construct)
+{
+	zend_string *message, *group;
+	zval *leader = NULL;
+
+	ZEND_PARSE_PARAMETERS_START(3, 3)
+		Z_PARAM_STR(message)
+		Z_PARAM_STR(group)
+		Z_PARAM_OBJECT_OF_CLASS_OR_NULL(leader, ratchet_ce_node_info)
+	ZEND_PARSE_PARAMETERS_END();
+
+	zend_class_entry *ce = ratchet_ce_leader_transfer_failed_exception;
+	zend_object *this = Z_OBJ_P(ZEND_THIS);
+
+	exception_set_message(this, message);
+	zend_update_property_str(ce, this, ZEND_STRL("group"), group);
+
+	if (leader == NULL) {
+		zend_update_property_null(ce, this, ZEND_STRL("leader"));
+	} else {
+		zend_update_property(ce, this, ZEND_STRL("leader"), leader);
+	}
+}
+
+ZEND_METHOD(RatchetRelay_Exception_LeaderTransferFailedException, isRetryable)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+
+	RETURN_TRUE;
+}
+
+ZEND_METHOD(RatchetRelay_Exception_NodeHoldsMemberListException, __construct)
+{
+	zend_string *message;
+	zval *node;
+
+	ZEND_PARSE_PARAMETERS_START(2, 2)
+		Z_PARAM_STR(message)
+		Z_PARAM_OBJECT_OF_CLASS(node, ratchet_ce_node_address)
+	ZEND_PARSE_PARAMETERS_END();
+
+	zend_object *this = Z_OBJ_P(ZEND_THIS);
+
+	exception_set_message(this, message);
+	zend_update_property(ratchet_ce_node_holds_member_list_exception, this, ZEND_STRL("node"),
+	                     node);
+}
+
+ZEND_METHOD(RatchetRelay_Exception_NodeHoldsMemberListException, isRetryable)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+
+	RETURN_FALSE;
+}
+
 void ratchet_throw_status(rrc_status_t rc, int server_error, const rrc_rejection_t *rejection,
                           const char *what)
 {

@@ -99,7 +99,7 @@ if test "$PHP_RATCHET" != "no"; then
 
   dnl The library and the server are C11: the extension is too.
   PHP_NEW_EXTENSION([ratchet],
-    [ratchet.c ratchet_admin.c ratchet_client.c ratchet_exception.c ratchet_values.c],
+    [ratchet.c ratchet_admin.c ratchet_client.c ratchet_cluster.c ratchet_exception.c ratchet_values.c],
     [$ext_shared],,
     [-std=c11 -DZEND_ENABLE_STATIC_TSRMLS_CACHE=1])
 fi

@@ -6,9 +6,13 @@
  *
  * Slice 1: connect, publish one message, the values and exceptions those need.
  * Slice 2: administration of topics, ACL rules and extensions.
+ * Slice 3: the cluster: nodes, data groups, settings and founding.
+ *
+ * The legacy arginfo names 8.2, though 8.3 is the oldest PHP that is supported: with 80300 the
+ * generator writes no methods of an interface for PHP 8.3.
  *
  * @generate-class-entries
- * @generate-legacy-arginfo 80300
+ * @generate-legacy-arginfo 80200
  */
 
 namespace RatchetRelay {
@@ -51,6 +55,13 @@ namespace RatchetRelay {
          * @throws \Error when the client is closed
          */
         public function admin(): Admin\AdminInterface;
+
+        /**
+         * The cluster: its nodes, data groups and settings, on the connection of this client.
+         *
+         * @throws \Error when the client is closed
+         */
+        public function cluster(): Cluster\ClusterInterface;
 
         /**
          * Ends the use of the connection: a persistent one stays open for the next client, any
@@ -116,6 +127,8 @@ namespace RatchetRelay {
         public function serverLimits(): ServerLimits {}
 
         public function admin(): Admin\AdminInterface {}
+
+        public function cluster(): Cluster\ClusterInterface {}
 
         public function close(): void {}
     }
@@ -1065,6 +1078,664 @@ namespace RatchetRelay\Admin {
     }
 }
 
+namespace RatchetRelay\Cluster {
+
+    use RatchetRelay\Client;
+    use RatchetRelay\NodeAddress;
+    use RatchetRelay\TlsConfig;
+
+    /**
+     * The cluster a client is connected to: its nodes, its data groups and its settings. Type-hint
+     * this, not Cluster, so that a test can pass a fake.
+     *
+     * Reading needs the monitor or the admin right on "*", a change needs admin on "*".
+     */
+    interface ClusterInterface
+    {
+        /** The member nodes: read them, add, promote and remove one. */
+        public function nodes(): NodesInterface;
+
+        /** The data groups: read them, and move the leader of one. */
+        public function groups(): DataGroupsInterface;
+
+        /** The settings every node of the cluster shares: read and change them. */
+        public function settings(): SettingsInterface;
+
+        /**
+         * The health of every member, as the node that answers knows it, and the worst state among
+         * them. One request: the same node list as NodesInterface::list().
+         *
+         * @throws \RatchetRelay\Exception\ServerException Denied without monitor or admin on "*"
+         * @throws \RatchetRelay\Exception\ConnectionException when no reply came
+         */
+        public function health(): ClusterHealth;
+
+        /**
+         * A shortcut for nodes()->list().
+         *
+         * @return array<int, NodeInfo>
+         */
+        public function listNodes(): array;
+
+        /**
+         * A shortcut for nodes()->health($node): the health of that one node, asked on a
+         * connection of its own.
+         */
+        public function nodeHealth(\RatchetRelay\NodeAddress $node): NodeHealth;
+
+        /**
+         * A shortcut for groups()->list().
+         *
+         * @return array<int, DataGroupInfo>
+         */
+        public function listGroups(): array;
+
+        /** A shortcut for settings()->get(). */
+        public function getSettings(): ClusterSettings;
+    }
+
+    /**
+     * The ClusterInterface of a client: every call uses the connection of that client.
+     *
+     * @strict-properties
+     * @not-serializable
+     */
+    final class Cluster implements ClusterInterface
+    {
+        private readonly Client $client;
+
+        private function __construct() {}
+
+        public function nodes(): NodesInterface {}
+
+        public function groups(): DataGroupsInterface {}
+
+        public function settings(): SettingsInterface {}
+
+        public function health(): ClusterHealth {}
+
+        public function listNodes(): array {}
+
+        public function nodeHealth(\RatchetRelay\NodeAddress $node): NodeHealth {}
+
+        public function listGroups(): array {}
+
+        public function getSettings(): ClusterSettings {}
+    }
+
+    /**
+     * The member nodes of a cluster. Type-hint this, not Nodes, so that a test can pass a fake.
+     *
+     * A node is named by its address as written in its certificate. A change is sent to the leader
+     * and is never sent twice. After the leader accepted it, the call waits until the node list
+     * shows the result, and throws ChangePendingException when that takes longer than the timeout:
+     * the change may still finish.
+     */
+    interface NodesInterface
+    {
+        /**
+         * The members, in the order of the node that answered. Any node answers: the request is
+         * not sent on to the leader.
+         *
+         * @return array<int, NodeInfo>
+         * @throws \RatchetRelay\Exception\ServerException Denied without monitor or admin on "*"
+         * @throws \RatchetRelay\Exception\ConnectionException when no reply came
+         */
+        public function list(): array;
+
+        /**
+         * The health of one node, as that node sees itself: of $node, asked on a connection of
+         * its own with the files and the timeout of this client, or of the node this client is
+         * connected to when $node is null. The request is never redirected.
+         *
+         * @throws \RatchetRelay\Exception\ServerException Denied without monitor or admin on
+         *         "*". Busy (retryable) when the node is stuck: treat it as unhealthy
+         * @throws \RatchetRelay\Exception\ConnectionException when no reply came: treat the node
+         *         as unhealthy
+         */
+        public function health(?\RatchetRelay\NodeAddress $node = null): NodeHealth;
+
+        /**
+         * Adds a node. The node must be running and waiting to be founded (started with no saved
+         * member list). First the node gets the member list of the cluster and saves it; then the
+         * leader adds it without a vote, and makes it a voter by itself once it has caught up.
+         * The cluster must have 2 or more voters.
+         *
+         * A node that saved the list and was then not added keeps the list: wipe its data folder
+         * before it is added again.
+         *
+         * @param NodeAddress $node the node, as in its certificate
+         * @param WaitFor $waitFor Member to return once the node list shows the node, Voter once
+         *        it votes
+         * @param int $timeoutMs how long to wait after the leader accepted the node
+         * @return NodeInfo the new member, as the node list shows it
+         * @throws \ValueError for a timeout that is not positive
+         * @throws \LogicException when the cluster has fewer than 2 voters (a standalone server
+         *         cannot grow): nothing was changed
+         * @throws \RatchetRelay\Exception\NodeHoldsMemberListException when the node is not
+         *         waiting to be founded: it holds a member list
+         * @throws \RatchetRelay\Exception\ServerException when the node or the leader refuses:
+         *         MemberExists, MemberIdConflict, Limit, Denied, or Busy (retryable) when another
+         *         change is in progress
+         * @throws \RatchetRelay\Exception\ChangePendingException when the wait times out
+         * @throws \RatchetRelay\Exception\ConnectionException when the node or the cluster did
+         *         not answer
+         */
+        public function add(NodeAddress $node, WaitFor $waitFor = WaitFor::Member, int $timeoutMs = 60000): NodeInfo;
+
+        /**
+         * Adds a node that does not vote until promote(), and waits until the node list shows it.
+         * Otherwise as add().
+         */
+        public function addReadOnly(NodeAddress $node, int $timeoutMs = 60000): NodeInfo;
+
+        /**
+         * Makes a member a voter and clears its read-only flag, and waits until the node list
+         * shows it as a voter. A voter is no error.
+         *
+         * @throws \ValueError for a timeout that is not positive
+         * @throws \RatchetRelay\Exception\ServerException NotCaughtUp (retryable), NotMember,
+         *         Denied, Busy (retryable)
+         * @throws \RatchetRelay\Exception\ChangePendingException when the wait times out
+         */
+        public function promote(NodeAddress $node, int $timeoutMs = 60000): NodeInfo;
+
+        /**
+         * Removes a member and waits until the node list no longer shows it.
+         *
+         * @throws \ValueError for a timeout that is not positive
+         * @throws \RatchetRelay\Exception\ServerException MemberIsLeader (retryable: the node
+         *         leads a group; move each lead with DataGroupsInterface::transferLeader() and
+         *         remove again), MinVotersFloor (fewer voters than the setting would be left),
+         *         NotMember, Denied, Busy (retryable)
+         * @throws \RatchetRelay\Exception\ChangePendingException when the wait times out
+         */
+        public function remove(NodeAddress $node, int $timeoutMs = 60000): void;
+    }
+
+    /**
+     * The NodesInterface of a client: every call uses the connection of that client.
+     *
+     * @strict-properties
+     * @not-serializable
+     */
+    final class Nodes implements NodesInterface
+    {
+        private readonly Client $client;
+
+        private function __construct() {}
+
+        public function list(): array {}
+
+        public function health(?\RatchetRelay\NodeAddress $node = null): NodeHealth {}
+
+        public function add(NodeAddress $node, WaitFor $waitFor = WaitFor::Member, int $timeoutMs = 60000): NodeInfo {}
+
+        public function addReadOnly(NodeAddress $node, int $timeoutMs = 60000): NodeInfo {}
+
+        public function promote(NodeAddress $node, int $timeoutMs = 60000): NodeInfo {}
+
+        public function remove(NodeAddress $node, int $timeoutMs = 60000): void {}
+    }
+
+    /** How far NodesInterface::add() waits. */
+    enum WaitFor
+    {
+        /** Until the node list shows the node. */
+        case Member;
+
+        /** Until the node list shows the node as a voter. */
+        case Voter;
+    }
+
+    /**
+     * A member node as one node saw it when it answered. It has no leader flag: a leader belongs
+     * to a group, see DataGroupInfo::$leader.
+     *
+     * @strict-properties
+     */
+    final class NodeInfo
+    {
+        /** The id the leader derived from the address. */
+        public readonly int $id;
+
+        public readonly NodeAddress $address;
+
+        /** The node has a vote. */
+        public readonly bool $voting;
+
+        /** The node stays without a vote until it is promoted. */
+        public readonly bool $readOnly;
+
+        /** This is the node that answered. */
+        public readonly bool $answeringNode;
+
+        /** The health the answering node holds of this node. */
+        public readonly NodeHealth $health;
+
+        /** The age of that health report in milliseconds, null when the node never reported. */
+        public readonly ?int $healthReportAgeMs;
+
+        /** Makes a value by hand, for a test that fakes a server. */
+        public function __construct(
+            int $id,
+            NodeAddress $address,
+            bool $voting,
+            bool $readOnly,
+            bool $answeringNode,
+            NodeHealth $health,
+            ?int $healthReportAgeMs,
+        ) {}
+    }
+
+    /**
+     * The health of one node.
+     *
+     * @strict-properties
+     */
+    final class NodeHealth
+    {
+        public readonly HealthState $state;
+
+        /**
+         * Why the node is not Ok.
+         *
+         * @var array<int, HealthReason>
+         */
+        public readonly array $reasons;
+
+        /** The reason bits this extension has no HealthReason for, 0 when there are none. */
+        public readonly int $unknownReasonBits;
+
+        /** Makes a value by hand, for a test that fakes a server. */
+        public function __construct(
+            HealthState $state,
+            array $reasons,
+            int $unknownReasonBits,
+        ) {}
+    }
+
+    /** The state of a node. */
+    enum HealthState
+    {
+        case Ok;
+
+        /** The node works, with a problem: see the reasons. */
+        case Degraded;
+
+        case Unhealthy;
+
+        /** The node that answered holds no recent report of the node. */
+        case Unknown;
+    }
+
+    /** Why a node is not Ok. */
+    enum HealthReason
+    {
+        /** An extension that a topic has enabled is not loaded on the node. */
+        case ExtensionMissing;
+
+        /** The node stopped applying the log, for that extension. */
+        case ApplyStopped;
+    }
+
+    /**
+     * The health of every member of a cluster, as one node knows it.
+     *
+     * @strict-properties
+     */
+    final class ClusterHealth
+    {
+        /**
+         * The worst state among the members, in the order Ok, Degraded, Unknown, Unhealthy.
+         * Unknown when there is no member.
+         */
+        public readonly HealthState $worstState;
+
+        /**
+         * The members, in the order of the node that answered.
+         *
+         * @var array<int, NodeInfo>
+         */
+        public readonly array $nodes;
+
+        /** Makes a value by hand, for a test that fakes a server. */
+        public function __construct(
+            HealthState $worstState,
+            array $nodes,
+        ) {}
+    }
+
+    /**
+     * The data groups of a cluster. Type-hint this, not DataGroups, so that a test can pass a
+     * fake.
+     */
+    interface DataGroupsInterface
+    {
+        /**
+         * The groups as the node that answers knows them: the cluster group first, then the
+         * default group, then the others in the order they were made. Any node answers.
+         *
+         * @return array<int, DataGroupInfo>
+         * @throws \RatchetRelay\Exception\ServerException Denied without monitor or admin on
+         *         "*". Busy (retryable) when the list kept changing while it was read
+         * @throws \RatchetRelay\Exception\ConnectionException when no reply came
+         */
+        public function list(): array;
+
+        /**
+         * Moves the leader of a group, the cluster group included, and waits until the transfer
+         * is over. The group takes no publish during the transfer, at most one election timeout.
+         * A target that leads already is no error.
+         *
+         * @param string $group the name of the group: "cluster", "default" or another
+         * @param NodeAddress|null $to the voter that takes over, or null for the one the leader picks
+         * @param int $timeoutMs how long to wait for the transfer to end
+         * @return NodeInfo the new leader, as the node list of the group shows it
+         * @throws \ValueError for an empty group name or a timeout that is not positive
+         * @throws \RatchetRelay\Exception\ServerException NotFound (no such group), NotMember,
+         *         NotVoter, NotCaughtUp (retryable), NoCandidate, Denied, or Busy (retryable)
+         *         when a transfer runs already
+         * @throws \RatchetRelay\Exception\LeaderTransferFailedException when the transfer ended
+         *         with another leader
+         * @throws \RatchetRelay\Exception\ChangePendingException when the wait times out
+         */
+        public function transferLeader(string $group, ?NodeAddress $to = null, int $timeoutMs = 60000): NodeInfo;
+    }
+
+    /**
+     * The DataGroupsInterface of a client: every call uses the connection of that client.
+     *
+     * @strict-properties
+     * @not-serializable
+     */
+    final class DataGroups implements DataGroupsInterface
+    {
+        private readonly Client $client;
+
+        private function __construct() {}
+
+        public function list(): array {}
+
+        public function transferLeader(string $group, ?NodeAddress $to = null, int $timeoutMs = 60000): NodeInfo {}
+    }
+
+    /**
+     * A data group as one node saw it when it answered. Every cluster has the group "cluster",
+     * which holds the membership and no topic, and the group "default".
+     *
+     * @strict-properties
+     */
+    final class DataGroupInfo
+    {
+        public readonly string $name;
+
+        /** The leader of the group, null when it is not known or the group is not hosted. */
+        public readonly ?NodeInfo $leader;
+
+        /**
+         * Every member. Empty when the node that answered does not run the group.
+         *
+         * @var array<int, NodeInfo>
+         */
+        public readonly array $members;
+
+        /**
+         * The members with a vote.
+         *
+         * @var array<int, NodeInfo>
+         */
+        public readonly array $voters;
+
+        /**
+         * The members without a vote.
+         *
+         * @var array<int, NodeInfo>
+         */
+        public readonly array $learners;
+
+        /** The topics in the group. 0 for the cluster group. */
+        public readonly int $topicCount;
+
+        /**
+         * An upper bound of the bytes of the log of the group on the node that answered. 0 when
+         * that node does not run the group.
+         */
+        public readonly int $txlogBytes;
+
+        /** The zone the group is placed in, null for none. */
+        public readonly ?string $zoneFilter;
+
+        /**
+         * The tags the group is placed by.
+         *
+         * @var array<int, string>
+         */
+        public readonly array $tagFilters;
+
+        public readonly bool $clusterGroup;
+        public readonly bool $defaultGroup;
+
+        /** A voter is unhealthy or has no recent report, or no leader is known. */
+        public readonly bool $degraded;
+
+        /** The node that answered runs this group. When it does not, the members are not known. */
+        public readonly bool $hostedByAnsweringNode;
+
+        /** A leader transfer runs. Only the leader of the group knows. */
+        public readonly bool $leaderTransferRunning;
+
+        /** Makes a value by hand, for a test that fakes a server. */
+        public function __construct(
+            string $name,
+            ?NodeInfo $leader,
+            array $members,
+            array $voters,
+            array $learners,
+            int $topicCount,
+            int $txlogBytes,
+            ?string $zoneFilter,
+            array $tagFilters,
+            bool $clusterGroup,
+            bool $defaultGroup,
+            bool $degraded,
+            bool $hostedByAnsweringNode,
+            bool $leaderTransferRunning,
+        ) {}
+    }
+
+    /**
+     * The settings every node of a cluster shares. Type-hint this, not Settings, so that a test
+     * can pass a fake.
+     *
+     * A change is sent to the leader and is never sent twice. After the leader accepted it, the
+     * call waits until the settings it reads back show the value, and throws
+     * ChangePendingException when that takes longer than the timeout.
+     */
+    interface SettingsInterface
+    {
+        /**
+         * The values in use, read from the node that answers.
+         *
+         * @throws \RatchetRelay\Exception\ServerException Denied without monitor or admin on "*"
+         * @throws \RatchetRelay\Exception\ConnectionException when no reply came
+         */
+        public function get(): ClusterSettings;
+
+        /**
+         * The largest frame a node takes, 65536 to 8388608 bytes. Takes effect when each node
+         * restarts.
+         *
+         * @throws \ValueError for a value out of range or a timeout that is not positive
+         * @throws \RatchetRelay\Exception\ServerException Denied, Busy (retryable)
+         * @throws \RatchetRelay\Exception\ChangePendingException when the wait times out
+         */
+        public function setMaxFrameBytes(int $bytes, int $timeoutMs = 60000): SettingResult;
+
+        /** The appends a leader keeps in flight to one follower, 1 to 1024. As setMaxFrameBytes(). */
+        public function setMaxInflightAppends(int $appends, int $timeoutMs = 60000): SettingResult;
+
+        /**
+         * The fewest voters a removal of a node may leave, 2 to 5. The leader refuses a value
+         * above the voters there are with MinVotersAbove: add a node first. As
+         * setMaxFrameBytes().
+         */
+        public function setMinVoters(int $voters, int $timeoutMs = 60000): SettingResult;
+
+        /**
+         * The most data groups, the default one included, 1 to 256. It stops new groups only.
+         * As setMaxFrameBytes().
+         */
+        public function setMaxGroups(int $groups, int $timeoutMs = 60000): SettingResult;
+    }
+
+    /**
+     * The SettingsInterface of a client: every call uses the connection of that client.
+     *
+     * @strict-properties
+     * @not-serializable
+     */
+    final class Settings implements SettingsInterface
+    {
+        private readonly Client $client;
+
+        private function __construct() {}
+
+        public function get(): ClusterSettings {}
+
+        public function setMaxFrameBytes(int $bytes, int $timeoutMs = 60000): SettingResult {}
+
+        public function setMaxInflightAppends(int $appends, int $timeoutMs = 60000): SettingResult {}
+
+        public function setMinVoters(int $voters, int $timeoutMs = 60000): SettingResult {}
+
+        public function setMaxGroups(int $groups, int $timeoutMs = 60000): SettingResult {}
+    }
+
+    /**
+     * What a change of a setting did.
+     *
+     * @strict-properties
+     */
+    final class SettingResult
+    {
+        /** The value takes effect only after each node restarts. */
+        public readonly bool $restartRequired;
+
+        /** Makes a value by hand, for a test that fakes a server. */
+        public function __construct(
+            bool $restartRequired,
+        ) {}
+    }
+
+    /**
+     * The settings every node of a cluster shares. A cluster takes them when it is founded and
+     * always holds a value for each.
+     *
+     * @strict-properties
+     */
+    final class ClusterSettings
+    {
+        /** The largest frame a node takes, in bytes. */
+        public readonly int $maxFrameBytes;
+
+        /** The appends a leader keeps in flight to one follower. */
+        public readonly int $maxInflightAppends;
+
+        /** The fewest voters a removal of a node may leave. */
+        public readonly int $minVoters;
+
+        /** The most data groups, the default one included. */
+        public readonly int $maxGroups;
+
+        /**
+         * Null takes the default of the client library for that setting.
+         *
+         * @param int|null $maxFrameBytes 65536 to 8388608
+         * @param int|null $maxInflightAppends 1 to 1024
+         * @param int|null $minVoters 2 to 5
+         * @param int|null $maxGroups 1 to 256
+         * @throws \ValueError for a value out of its range
+         */
+        public function __construct(
+            ?int $maxFrameBytes = null,
+            ?int $maxInflightAppends = null,
+            ?int $minVoters = null,
+            ?int $maxGroups = null,
+        ) {}
+
+        /** The defaults of the client library. */
+        public static function defaults(): ClusterSettings {}
+    }
+
+    /**
+     * Founds a cluster from nodes that wait to be founded: servers started with
+     * server_role = clustered and no saved member list. It makes its own connection to every
+     * node, and never follows a redirect.
+     *
+     *     $founder = new ClusterFounder(
+     *         nodes: ['rr1.example.org:7443', 'rr2.example.org:7443', 'rr3.example.org:7443'],
+     *         tls: new TlsConfig($cert, $key, $ca),
+     *         serverIdentity: 'spiffe://example.org/node/*',
+     *     );
+     *     $members = $founder->found();
+     *
+     * @strict-properties
+     * @not-serializable
+     */
+    final class ClusterFounder
+    {
+        /** @var array<int, NodeAddress> */
+        private readonly array $nodes;
+        private readonly TlsConfig $tls;
+        private readonly string $serverIdentity;
+        private readonly int $voters;
+        private readonly ClusterSettings $settings;
+        private readonly int $timeoutMs;
+
+        /**
+         * @param array<int, string|NodeAddress> $nodes 3 to 16 nodes, each as in its certificate,
+         *        no address twice. The first $voters of them vote, the rest do not
+         * @param TlsConfig $tls the certificate of an admin, its key and the CA of the servers
+         * @param string $serverIdentity as for Client
+         * @param int $voters 3 or 5, at most the number of nodes
+         * @param ClusterSettings|null $settings the settings the cluster starts with, null for the
+         *        defaults. minVoters may not be above $voters
+         * @param int $timeoutMs the time for a connect, a read or a write, in milliseconds
+         * @throws \ValueError for a list of nodes or a value that breaks these rules
+         */
+        public function __construct(
+            array $nodes,
+            TlsConfig $tls,
+            string $serverIdentity,
+            int $voters = 3,
+            ?ClusterSettings $settings = null,
+            int $timeoutMs = 10000,
+        ) {}
+
+        /**
+         * Founds the cluster: connects to every node, asks every node to hold the member list,
+         * tells every node to save it, and waits until the leader lists every node with a health
+         * report. When a node cannot be reached or refuses to hold the list, every node is told
+         * to drop it and nothing is saved.
+         *
+         * @param int $waitMs how long to wait for the cluster after every node saved the list
+         * @return array<int, NodeInfo> the members, as the leader lists them
+         * @throws \ValueError for a wait that is not positive
+         * @throws \RatchetRelay\Exception\ConnectionException when a node cannot be reached:
+         *         nothing was changed
+         * @throws \RatchetRelay\Exception\TlsException as for Client
+         * @throws \RatchetRelay\Exception\ServerException when a node refuses to hold the list:
+         *         NotForming, SelfNotInList, Denied. Nothing was saved
+         * @throws \RatchetRelay\Exception\FoundingIncompleteException when some nodes saved the
+         *         list and another did not: wipe the data folders of those nodes
+         * @throws \RatchetRelay\Exception\ChangePendingException when every node saved the list
+         *         but the cluster was not ready in time: it may still become ready
+         */
+        public function found(int $waitMs = 60000): array {}
+    }
+}
+
 namespace RatchetRelay\Exception {
 
     /** The base of every exception the extension throws for a failure outside the program. */
@@ -1156,6 +1827,64 @@ namespace RatchetRelay\Exception {
         public readonly int $topicId;
 
         public function __construct(string $message, string $topicName, int $topicId) {}
+
+        public function isRetryable(): bool {}
+    }
+
+    /**
+     * A change was accepted, but its result did not show before the timeout: a membership change,
+     * a setting, a leader transfer or a founding. The change may still finish. Never retryable:
+     * read the state before anything is sent again.
+     */
+    final class ChangePendingException extends RatchetException
+    {
+        public function isRetryable(): bool {}
+    }
+
+    /**
+     * A founding failed after some nodes saved the member list. Those nodes are members of a
+     * cluster that does not exist: stop them and wipe their data folders. Never retryable.
+     */
+    final class FoundingIncompleteException extends RatchetException
+    {
+        /**
+         * The nodes that saved the member list.
+         *
+         * @var array<int, \RatchetRelay\NodeAddress>
+         */
+        public readonly array $committedNodes;
+
+        public function __construct(string $message, array $committedNodes) {}
+
+        public function isRetryable(): bool {}
+    }
+
+    /**
+     * A leader transfer started but ended with another leader: another voter won, or the server
+     * gave the transfer up. Always retryable.
+     */
+    final class LeaderTransferFailedException extends RatchetException
+    {
+        public readonly string $group;
+
+        /** The node that leads now, null when no leader is known. It may change again. */
+        public readonly ?\RatchetRelay\Cluster\NodeInfo $leader;
+
+        public function __construct(string $message, string $group, ?\RatchetRelay\Cluster\NodeInfo $leader) {}
+
+        public function isRetryable(): bool {}
+    }
+
+    /**
+     * NodesInterface::add() found a node that does not wait to be founded: it holds a member
+     * list, from a failed add, a removal or another cluster. Wipe its data folder and start it
+     * again. Nothing was changed. Never retryable.
+     */
+    final class NodeHoldsMemberListException extends RatchetException
+    {
+        public readonly \RatchetRelay\NodeAddress $node;
+
+        public function __construct(string $message, \RatchetRelay\NodeAddress $node) {}
 
         public function isRetryable(): bool {}
     }

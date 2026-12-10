@@ -51,6 +51,24 @@ zend_class_entry *ratchet_ce_acl_action;
 zend_class_entry *ratchet_ce_acl_change;
 zend_class_entry *ratchet_ce_extensions;
 zend_class_entry *ratchet_ce_extension_reply;
+zend_class_entry *ratchet_ce_cluster;
+zend_class_entry *ratchet_ce_nodes;
+zend_class_entry *ratchet_ce_wait_for;
+zend_class_entry *ratchet_ce_node_info;
+zend_class_entry *ratchet_ce_node_health;
+zend_class_entry *ratchet_ce_health_state;
+zend_class_entry *ratchet_ce_health_reason;
+zend_class_entry *ratchet_ce_cluster_health;
+zend_class_entry *ratchet_ce_data_groups;
+zend_class_entry *ratchet_ce_data_group_info;
+zend_class_entry *ratchet_ce_settings;
+zend_class_entry *ratchet_ce_setting_result;
+zend_class_entry *ratchet_ce_cluster_settings;
+zend_class_entry *ratchet_ce_cluster_founder;
+zend_class_entry *ratchet_ce_change_pending_exception;
+zend_class_entry *ratchet_ce_founding_incomplete_exception;
+zend_class_entry *ratchet_ce_leader_transfer_failed_exception;
+zend_class_entry *ratchet_ce_node_holds_member_list_exception;
 
 PHP_INI_BEGIN()
 	STD_PHP_INI_BOOLEAN("ratchet.persistent", "1", PHP_INI_SYSTEM, OnUpdateBool, persistent,
@@ -126,6 +144,34 @@ static PHP_MINIT_FUNCTION(ratchet)
 	ratchet_ce_extensions = register_class_RatchetRelay_Admin_Extensions(
 	    register_class_RatchetRelay_Admin_ExtensionsInterface());
 	ratchet_ce_extension_reply = register_class_RatchetRelay_Admin_ExtensionReply();
+
+	ratchet_ce_change_pending_exception =
+	    register_class_RatchetRelay_Exception_ChangePendingException(ratchet_ce_exception);
+	ratchet_ce_founding_incomplete_exception =
+	    register_class_RatchetRelay_Exception_FoundingIncompleteException(ratchet_ce_exception);
+	ratchet_ce_leader_transfer_failed_exception =
+	    register_class_RatchetRelay_Exception_LeaderTransferFailedException(ratchet_ce_exception);
+	ratchet_ce_node_holds_member_list_exception =
+	    register_class_RatchetRelay_Exception_NodeHoldsMemberListException(ratchet_ce_exception);
+
+	ratchet_ce_wait_for = register_class_RatchetRelay_Cluster_WaitFor();
+	ratchet_ce_health_state = register_class_RatchetRelay_Cluster_HealthState();
+	ratchet_ce_health_reason = register_class_RatchetRelay_Cluster_HealthReason();
+	ratchet_ce_cluster = register_class_RatchetRelay_Cluster_Cluster(
+	    register_class_RatchetRelay_Cluster_ClusterInterface());
+	ratchet_ce_nodes = register_class_RatchetRelay_Cluster_Nodes(
+	    register_class_RatchetRelay_Cluster_NodesInterface());
+	ratchet_ce_node_info = register_class_RatchetRelay_Cluster_NodeInfo();
+	ratchet_ce_node_health = register_class_RatchetRelay_Cluster_NodeHealth();
+	ratchet_ce_cluster_health = register_class_RatchetRelay_Cluster_ClusterHealth();
+	ratchet_ce_data_groups = register_class_RatchetRelay_Cluster_DataGroups(
+	    register_class_RatchetRelay_Cluster_DataGroupsInterface());
+	ratchet_ce_data_group_info = register_class_RatchetRelay_Cluster_DataGroupInfo();
+	ratchet_ce_settings = register_class_RatchetRelay_Cluster_Settings(
+	    register_class_RatchetRelay_Cluster_SettingsInterface());
+	ratchet_ce_setting_result = register_class_RatchetRelay_Cluster_SettingResult();
+	ratchet_ce_cluster_settings = register_class_RatchetRelay_Cluster_ClusterSettings();
+	ratchet_ce_cluster_founder = register_class_RatchetRelay_Cluster_ClusterFounder();
 
 	ratchet_client_minit();
 	ratchet_message_id_minit();

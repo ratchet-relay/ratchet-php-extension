@@ -118,6 +118,7 @@ final class FakeClient implements ClientInterface
     public function send(string $topic, Message $message): PublishResult { $this->sent[] = [$topic, $message->value]; return PublishResult::Published; }
     public function serverLimits(): ServerLimits { return $this->limits; }
     public function admin(): AdminInterface { return $this->admin; }
+    public function cluster(): RatchetRelay\Cluster\ClusterInterface { throw new LogicException('not faked'); }
     public function close(): void {}
 }
 

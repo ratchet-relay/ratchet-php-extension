@@ -121,6 +121,41 @@ Each of these calls can be refused as busy for a moment after the one before it:
 A change carries the version it was read at. When the topic or the ACL table changed in between,
 the call throws `StaleVersionException`: read again and retry.
 
+### Cluster
+
+```php
+<?php
+use RatchetRelay\Cluster\ClusterFounder;
+use RatchetRelay\Cluster\WaitFor;
+use RatchetRelay\NodeAddress;
+
+// Found a cluster from servers that run with server_role = clustered and wait to be founded.
+$founder = new ClusterFounder(['rr1.example.org:7443', 'rr2.example.org:7443', 'rr3.example.org:7443'], $tls, 'spiffe://example.org/node/*');
+$members = $founder->found();
+
+$cluster = $client->cluster();
+
+foreach ($cluster->nodes()->list() as $node) {
+    echo $node->address, ' ', $node->health->state->name, "\n";
+}
+
+$cluster->nodes()->add(new NodeAddress('rr4.example.org', 7443), WaitFor::Voter);
+$cluster->groups()->transferLeader('default', new NodeAddress('rr2.example.org', 7443));
+$cluster->settings()->setMaxGroups(32);
+```
+
+`listNodes()`, `nodeHealth($node)`, `listGroups()` and `getSettings()` on the cluster are shortcuts
+for `nodes()->list()`, `nodes()->health($node)`, `groups()->list()` and `settings()->get()`.
+
+A change (adding, promoting or removing a node, a setting, a leader transfer) returns when the
+cluster shows it, and waits up to `$timeoutMs` for that, 60 seconds unless you say otherwise. When
+the time is over first it throws `ChangePendingException`: the leader accepted the change and it
+may still happen, so read the state before you try again. In a web request, pass a timeout that
+fits the request.
+
+A founding cannot be undone once a node saved the member list: `FoundingIncompleteException` names
+the nodes whose data folders must be wiped before you found again.
+
 ## Errors
 
 | Exception | When |
@@ -132,6 +167,10 @@ the call throws `StaleVersionException`: read again and retry.
 | `RatchetRelay\Exception\ServerException` | The server refused. `errorCode` says why; `isRetryable()` says whether to try again. |
 | `RatchetRelay\Exception\RejectedException` | An extension of the topic refused the message. |
 | `RatchetRelay\Exception\StaleVersionException` | The topic or the ACL table changed since it was read. |
+| `RatchetRelay\Exception\ChangePendingException` | A cluster change was accepted but did not show in time. |
+| `RatchetRelay\Exception\FoundingIncompleteException` | A founding failed after some nodes saved the member list. |
+| `RatchetRelay\Exception\LeaderTransferFailedException` | A leader transfer ended with another leader. |
+| `RatchetRelay\Exception\NodeHoldsMemberListException` | A node to add already holds a member list: wipe its data folder. |
 
 All of the `RatchetRelay\Exception` classes extend `RatchetException`.
 
@@ -186,8 +225,9 @@ connection that was idle is checked first.
 ## Testing your code
 
 Type-hint the interfaces (`ClientInterface`, `Admin\AdminInterface`, `Admin\TopicsInterface`,
-`Admin\AclsInterface`, `Admin\ExtensionsInterface`) rather than the final classes, and pass a fake
-in a test. The values a service returns, such as `Admin\TopicInfo` and `Admin\AclTable`, have
+`Admin\AclsInterface`, `Admin\ExtensionsInterface`, `Cluster\ClusterInterface`,
+`Cluster\NodesInterface`, `Cluster\DataGroupsInterface`, `Cluster\SettingsInterface`) rather than
+the final classes, and pass a fake in a test. The values a service returns, such as `Admin\TopicInfo` and `Admin\AclTable`, have
 public constructors so that a fake can make them. `tests/admin_values.phpt` has a complete fake.
 
 ## Developing
@@ -203,6 +243,9 @@ scripts/local-rrd.sh stop /tmp/rrd
 
 It needs `rrd`, `rr_topic` and `rr_acl` built in that folder. Without a server the tests that need
 one are skipped.
+
+`tests/cluster_found.phpt` founds a cluster of its own: it starts five more servers in the same
+work folder with `scripts/local-rrd.sh nodes` and stops them when it is done.
 
 `ratchet.stub.php` is the source of the API. After a change to it, regenerate `ratchet_arginfo.h`
 with the newest supported PHP:
