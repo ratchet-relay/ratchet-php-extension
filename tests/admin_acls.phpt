@@ -20,7 +20,7 @@ function attempt(callable $f): void
         ratchet_test_busy($f);
         echo "no error\n";
     } catch (ServerException $e) {
-        echo get_class($e), ': ', $e->getMessage(), ' ', $e->errorCode->name, "\n";
+        echo get_class($e), ': ', $e->getMessage(), ' ', $e->errorCode()->name, "\n";
     } catch (Throwable $e) {
         echo get_class($e), ': ', $e->getMessage(), "\n";
     }
@@ -28,8 +28,8 @@ function attempt(callable $f): void
 
 function show(RatchetRelay\Admin\AclTable $table): void
 {
-    foreach ($table->rules as $rule) {
-        echo $rule->principalPattern, ' ', $rule->topicPattern, ' ', implode(',', array_map(fn($a) => $a->name, $rule->actions)), "\n";
+    foreach ($table->rules() as $rule) {
+        echo $rule->principalPattern(), ' ', $rule->topicPattern(), ' ', implode(',', array_map(fn($a) => $a->name, $rule->actions())), "\n";
     }
 }
 
@@ -42,19 +42,19 @@ $acls = ratchet_test_client(persistent: false)->admin()->acls();
 $who = 'spiffe://example.org/php/acl-test';
 
 /* Start without rules of the principal. */
-if ($acls->list($who)->rules !== []) {
+if ($acls->list($who)->rules() !== []) {
     change($acls, fn($c) => $c->removePrincipal($who));
 }
 
 $table = $acls->list();
-var_dump($table->version > 0, count($table->rules) > 0);
+var_dump($table->version() > 0, count($table->rules()) > 0);
 
 $version = change($acls, fn($c) => $c
     ->grant($who, 'php-acl-a', AclAction::Publish, AclAction::Consume)
     ->grant($who, 'php-acl-*', AclAction::Admin));
-var_dump($version > $table->version);
+var_dump($version > $table->version());
 show($acls->list($who));
-var_dump($acls->list($who)->version === $version);
+var_dump($acls->list($who)->version() === $version);
 
 /* The table changed since $table was read. */
 attempt(fn() => $acls->change((new AclChange($table))->removePrincipal($who)));
@@ -66,7 +66,7 @@ attempt(fn() => $acls->change((new AclChange($acls->list()))->revoke($who, 'php-
 attempt(fn() => $acls->change(new AclChange($acls->list())));
 
 change($acls, fn($c) => $c->removePrincipal($who));
-var_dump($acls->list($who)->rules);
+var_dump($acls->list($who)->rules());
 ?>
 --EXPECT--
 bool(true)

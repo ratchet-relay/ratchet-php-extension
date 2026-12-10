@@ -18,8 +18,8 @@ $topic = getenv('RATCHET_TEST_TOPIC');
 $client = ratchet_test_client(persistent: false);
 
 $limits = $client->serverLimits();
-var_dump($limits->maxMessageBytes > 0, $limits->maxFrameBytes > $limits->maxMessageBytes);
-var_dump($limits->transactionMaxBytes > 0, $limits->transactionMaxMessages > 0, $limits->transactionTimeoutMs > 0);
+var_dump($limits->maxMessageBytes() > 0, $limits->maxFrameBytes() > $limits->maxMessageBytes());
+var_dump($limits->transactionMaxBytes() > 0, $limits->transactionMaxMessages() > 0, $limits->transactionTimeoutMs() > 0);
 
 $message = ratchet_test_message('hello');
 var_dump($client->send($topic, $message));
@@ -30,7 +30,7 @@ $bad = [
     fn() => $client->send('php-no-such-topic', ratchet_test_message('x')),
     fn() => $client->send('other-topic', ratchet_test_message('x')),
     fn() => $client->send('not a topic', ratchet_test_message('x')),
-    fn() => $client->send($topic, ratchet_test_message(str_repeat('x', $limits->maxFrameBytes))),
+    fn() => $client->send($topic, ratchet_test_message(str_repeat('x', $limits->maxFrameBytes()))),
     fn() => clone $client,
 ];
 
@@ -39,7 +39,7 @@ foreach ($bad as $f) {
         $f();
         echo "no error\n";
     } catch (RatchetRelay\Exception\ServerException $e) {
-        echo get_class($e), ': ', $e->getMessage(), ' ', $e->errorCode->name, ' ', $e->rawCode, ' ', var_export($e->isRetryable(), true), "\n";
+        echo get_class($e), ': ', $e->getMessage(), ' ', $e->errorCode()->name, ' ', $e->rawCode(), ' ', var_export($e->isRetryable(), true), "\n";
     } catch (Throwable $e) {
         echo get_class($e), ': ', $e->getMessage(), "\n";
     }

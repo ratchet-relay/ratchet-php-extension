@@ -287,13 +287,13 @@ static void nodes_list(INTERNAL_FUNCTION_PARAMETERS)
 	rrc_node_free(nodes);
 }
 
-static void nodes_health(INTERNAL_FUNCTION_PARAMETERS, uint32_t required)
+static void nodes_health(INTERNAL_FUNCTION_PARAMETERS)
 {
 	zval *node = NULL;
 	zend_string *host = NULL;
 	zend_long port = 0;
 
-	ZEND_PARSE_PARAMETERS_START(required, 1)
+	ZEND_PARSE_PARAMETERS_START(0, 1)
 		Z_PARAM_OPTIONAL
 		Z_PARAM_OBJECT_OF_CLASS_OR_NULL(node, ratchet_ce_node_address)
 	ZEND_PARSE_PARAMETERS_END();
@@ -1030,26 +1030,16 @@ ZEND_METHOD(RatchetRelay_Cluster_Settings, setMaxGroups)
 	settings_set(INTERNAL_FUNCTION_PARAM_PASSTHRU, 3);
 }
 
-/* The methods of the services, and their shortcuts on Cluster */
+/* The methods of the services */
 
 ZEND_METHOD(RatchetRelay_Cluster_Nodes, list)
 {
 	nodes_list(INTERNAL_FUNCTION_PARAM_PASSTHRU);
 }
 
-ZEND_METHOD(RatchetRelay_Cluster_Cluster, listNodes)
-{
-	nodes_list(INTERNAL_FUNCTION_PARAM_PASSTHRU);
-}
-
 ZEND_METHOD(RatchetRelay_Cluster_Nodes, health)
 {
-	nodes_health(INTERNAL_FUNCTION_PARAM_PASSTHRU, 0);
-}
-
-ZEND_METHOD(RatchetRelay_Cluster_Cluster, nodeHealth)
-{
-	nodes_health(INTERNAL_FUNCTION_PARAM_PASSTHRU, 1);
+	nodes_health(INTERNAL_FUNCTION_PARAM_PASSTHRU);
 }
 
 ZEND_METHOD(RatchetRelay_Cluster_DataGroups, list)
@@ -1057,17 +1047,7 @@ ZEND_METHOD(RatchetRelay_Cluster_DataGroups, list)
 	groups_list(INTERNAL_FUNCTION_PARAM_PASSTHRU);
 }
 
-ZEND_METHOD(RatchetRelay_Cluster_Cluster, listGroups)
-{
-	groups_list(INTERNAL_FUNCTION_PARAM_PASSTHRU);
-}
-
 ZEND_METHOD(RatchetRelay_Cluster_Settings, get)
-{
-	settings_get(INTERNAL_FUNCTION_PARAM_PASSTHRU);
-}
-
-ZEND_METHOD(RatchetRelay_Cluster_Cluster, getSettings)
 {
 	settings_get(INTERNAL_FUNCTION_PARAM_PASSTHRU);
 }
@@ -1505,3 +1485,42 @@ ZEND_METHOD(RatchetRelay_Cluster_ClusterFounder, found)
 	node_list_new(return_value, best, best_count);
 	rrc_node_free(best);
 }
+
+/* The accessors: one method per property */
+
+RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeInfo, id, "id")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeInfo, address, "address")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeInfo, isVoting, "voting")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeInfo, isReadOnly, "readOnly")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeInfo, isAnsweringNode, "answeringNode")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeInfo, health, "health")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeInfo, healthReportAgeMs, "healthReportAgeMs")
+
+RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeHealth, state, "state")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeHealth, reasons, "reasons")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeHealth, unknownReasonBits, "unknownReasonBits")
+
+RATCHET_ACCESSOR(RatchetRelay_Cluster_ClusterHealth, worstState, "worstState")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_ClusterHealth, nodes, "nodes")
+
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, name, "name")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, leader, "leader")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, members, "members")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, voters, "voters")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, learners, "learners")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, topicCount, "topicCount")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, txlogBytes, "txlogBytes")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, zoneFilter, "zoneFilter")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, tagFilters, "tagFilters")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, isClusterGroup, "clusterGroup")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, isDefaultGroup, "defaultGroup")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, isDegraded, "degraded")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, isHostedByAnsweringNode, "hostedByAnsweringNode")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_DataGroupInfo, isLeaderTransferRunning, "leaderTransferRunning")
+
+RATCHET_ACCESSOR(RatchetRelay_Cluster_SettingResult, isRestartRequired, "restartRequired")
+
+RATCHET_ACCESSOR(RatchetRelay_Cluster_ClusterSettings, maxFrameBytes, "maxFrameBytes")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_ClusterSettings, maxInflightAppends, "maxInflightAppends")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_ClusterSettings, minVoters, "minVoters")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_ClusterSettings, maxGroups, "maxGroups")

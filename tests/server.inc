@@ -45,7 +45,7 @@ function ratchet_test_busy(callable $call): mixed
         try {
             return $call();
         } catch (RatchetRelay\Exception\ServerException $e) {
-            if ($e->errorCode !== RatchetRelay\Exception\ErrorCode::Busy || $i === 100) {
+            if ($e->errorCode() !== RatchetRelay\Exception\ErrorCode::Busy || $i === 100) {
                 throw $e;
             }
 

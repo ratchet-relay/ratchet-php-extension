@@ -107,8 +107,8 @@ PRIVATE_CONSTRUCTOR(RatchetRelay_Admin_Acls)
 PRIVATE_CONSTRUCTOR(RatchetRelay_Admin_Extensions)
 PRIVATE_CONSTRUCTOR(RatchetRelay_Admin_Retention)
 VALUE_CONSTRUCTOR(RatchetRelay_Admin_TopicInfo)
-VALUE_CONSTRUCTOR(RatchetRelay_Admin_AlterImpact)
-VALUE_CONSTRUCTOR(RatchetRelay_Admin_DropImpact)
+VALUE_CONSTRUCTOR(RatchetRelay_Admin_UpdateImpact)
+VALUE_CONSTRUCTOR(RatchetRelay_Admin_DeleteImpact)
 VALUE_CONSTRUCTOR(RatchetRelay_Admin_ExtensionImpact)
 VALUE_CONSTRUCTOR(RatchetRelay_Admin_SampledMessage)
 VALUE_CONSTRUCTOR(RatchetRelay_Admin_AclTable)
@@ -427,7 +427,7 @@ ZEND_METHOD(RatchetRelay_Admin_TopicOptions, __construct)
 		SET_STRINGL(this, "group", ZSTR_VAL(group), ZSTR_LEN(group));
 	}
 
-	SET_BOOL(this, "createGroup", create_group);
+	SET_BOOL(this, "newGroup", create_group);
 	set_owned(this, ZEND_STRL("extensions"), &names);
 }
 
@@ -642,7 +642,7 @@ ZEND_METHOD(RatchetRelay_Admin_Topics, create)
 		zval *retention = get(options, ZEND_STRL("retention"), &rv[3]);
 		zval *encryption = get(options, ZEND_STRL("encryption"), &rv[4]);
 		zval *group = get(options, ZEND_STRL("group"), &rv[5]);
-		zval *create_group = get(options, ZEND_STRL("createGroup"), &rv[6]);
+		zval *create_group = get(options, ZEND_STRL("newGroup"), &rv[6]);
 		zval *names = get(options, ZEND_STRL("extensions"), &rv[7]);
 
 		if (EG(exception)) {
@@ -867,7 +867,7 @@ static void topics_alter(INTERNAL_FUNCTION_PARAMETERS, bool dry_run)
 
 	zval list, old_retention, new_retention;
 
-	object_init_ex(return_value, ratchet_ce_alter_impact);
+	object_init_ex(return_value, ratchet_ce_update_impact);
 	SET_LONG(return_value, "topicId", info.topic_id);
 	SET_LONG(return_value, "settingsVersion", info.settings_version);
 	bits_to_cases(&list, info.changed, ratchet_ce_topic_setting, setting_cases, 3);
@@ -888,12 +888,12 @@ static void topics_alter(INTERNAL_FUNCTION_PARAMETERS, bool dry_run)
 	SET_BOOL(return_value, "measured", !info.not_hosted);
 }
 
-ZEND_METHOD(RatchetRelay_Admin_Topics, alter)
+ZEND_METHOD(RatchetRelay_Admin_Topics, update)
 {
 	topics_alter(INTERNAL_FUNCTION_PARAM_PASSTHRU, false);
 }
 
-ZEND_METHOD(RatchetRelay_Admin_Topics, previewAlter)
+ZEND_METHOD(RatchetRelay_Admin_Topics, previewUpdate)
 {
 	topics_alter(INTERNAL_FUNCTION_PARAM_PASSTHRU, true);
 }
@@ -924,7 +924,7 @@ static void topics_drop(INTERNAL_FUNCTION_PARAMETERS, bool dry_run)
 		RETURN_THROWS();
 	}
 
-	object_init_ex(return_value, ratchet_ce_drop_impact);
+	object_init_ex(return_value, ratchet_ce_delete_impact);
 	SET_LONG(return_value, "topicId", info.topic_id);
 	SET_LONG(return_value, "partitions", info.partitions);
 	SET_LONG(return_value, "messageCount", info.messages);
@@ -936,21 +936,21 @@ static void topics_drop(INTERNAL_FUNCTION_PARAMETERS, bool dry_run)
 	SET_LONG(return_value, "preparedTransactions", info.prepared_txns);
 
 	if (info.group[0] != '\0') {
-		SET_STRING(return_value, "droppedGroup", info.group);
+		SET_STRING(return_value, "deletedGroup", info.group);
 	} else {
-		SET_NULL(return_value, "droppedGroup");
+		SET_NULL(return_value, "deletedGroup");
 	}
 
-	SET_LONG(return_value, "droppedGroupBytes", info.group_bytes);
+	SET_LONG(return_value, "deletedGroupBytes", info.group_bytes);
 	SET_BOOL(return_value, "measured", !info.not_hosted);
 }
 
-ZEND_METHOD(RatchetRelay_Admin_Topics, drop)
+ZEND_METHOD(RatchetRelay_Admin_Topics, delete)
 {
 	topics_drop(INTERNAL_FUNCTION_PARAM_PASSTHRU, false);
 }
 
-ZEND_METHOD(RatchetRelay_Admin_Topics, previewDrop)
+ZEND_METHOD(RatchetRelay_Admin_Topics, previewDelete)
 {
 	topics_drop(INTERNAL_FUNCTION_PARAM_PASSTHRU, true);
 }
@@ -1415,3 +1415,94 @@ ZEND_METHOD(RatchetRelay_Admin_Extensions, protobuf)
 	                       "with --enable-ratchet-protobuf");
 #endif
 }
+
+/* The accessors: one method per property */
+
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicOptions, partitions, "partitions")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicOptions, maxMessageBytes, "maxMessageBytes")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicOptions, segmentBytes, "segmentBytes")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicOptions, retention, "retention")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicOptions, encryption, "encryption")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicOptions, group, "group")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicOptions, isNewGroup, "newGroup")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicOptions, extensions, "extensions")
+
+RATCHET_ACCESSOR(RatchetRelay_Admin_Retention, milliseconds, "milliseconds")
+RATCHET_ACCESSOR(RatchetRelay_Admin_Retention, isForever, "forever")
+RATCHET_ACCESSOR(RatchetRelay_Admin_Retention, isServerDefault, "serverDefault")
+
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicInfo, name, "name")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicInfo, id, "id")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicInfo, group, "group")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicInfo, partitions, "partitions")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicInfo, maxMessageBytes, "maxMessageBytes")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicInfo, segmentBytes, "segmentBytes")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicInfo, retention, "retention")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicInfo, messageCount, "messageCount")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicInfo, isEncrypted, "encrypted")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicInfo, settingsVersion, "settingsVersion")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicInfo, extensionVersion, "extensionVersion")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicInfo, extensions, "extensions")
+
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicChange, topic, "topic")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicChange, expectedVersion, "expectedVersion")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicChange, retention, "retention")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicChange, maxMessageBytes, "maxMessageBytes")
+RATCHET_ACCESSOR(RatchetRelay_Admin_TopicChange, segmentBytes, "segmentBytes")
+
+RATCHET_ACCESSOR(RatchetRelay_Admin_ExtensionChange, topic, "topic")
+RATCHET_ACCESSOR(RatchetRelay_Admin_ExtensionChange, expectedVersion, "expectedVersion")
+RATCHET_ACCESSOR(RatchetRelay_Admin_ExtensionChange, enable, "enable")
+RATCHET_ACCESSOR(RatchetRelay_Admin_ExtensionChange, disable, "disable")
+
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, topicId, "topicId")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, settingsVersion, "settingsVersion")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, changed, "changed")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, reductions, "reductions")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, oldRetention, "oldRetention")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, newRetention, "newRetention")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, oldMaxMessageBytes, "oldMaxMessageBytes")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, newMaxMessageBytes, "newMaxMessageBytes")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, oldSegmentBytes, "oldSegmentBytes")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, newSegmentBytes, "newSegmentBytes")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, removedFiles, "removedFiles")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, removedBytes, "removedBytes")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, removedMessages, "removedMessages")
+RATCHET_ACCESSOR(RatchetRelay_Admin_UpdateImpact, isMeasured, "measured")
+
+RATCHET_ACCESSOR(RatchetRelay_Admin_DeleteImpact, topicId, "topicId")
+RATCHET_ACCESSOR(RatchetRelay_Admin_DeleteImpact, partitions, "partitions")
+RATCHET_ACCESSOR(RatchetRelay_Admin_DeleteImpact, messageCount, "messageCount")
+RATCHET_ACCESSOR(RatchetRelay_Admin_DeleteImpact, bytes, "bytes")
+RATCHET_ACCESSOR(RatchetRelay_Admin_DeleteImpact, aclRules, "aclRules")
+RATCHET_ACCESSOR(RatchetRelay_Admin_DeleteImpact, activeConsumers, "activeConsumers")
+RATCHET_ACCESSOR(RatchetRelay_Admin_DeleteImpact, cursors, "cursors")
+RATCHET_ACCESSOR(RatchetRelay_Admin_DeleteImpact, stagedTransactions, "stagedTransactions")
+RATCHET_ACCESSOR(RatchetRelay_Admin_DeleteImpact, preparedTransactions, "preparedTransactions")
+RATCHET_ACCESSOR(RatchetRelay_Admin_DeleteImpact, deletedGroup, "deletedGroup")
+RATCHET_ACCESSOR(RatchetRelay_Admin_DeleteImpact, deletedGroupBytes, "deletedGroupBytes")
+RATCHET_ACCESSOR(RatchetRelay_Admin_DeleteImpact, isMeasured, "measured")
+
+RATCHET_ACCESSOR(RatchetRelay_Admin_ExtensionImpact, topicId, "topicId")
+RATCHET_ACCESSOR(RatchetRelay_Admin_ExtensionImpact, extensionVersion, "extensionVersion")
+RATCHET_ACCESSOR(RatchetRelay_Admin_ExtensionImpact, added, "added")
+RATCHET_ACCESSOR(RatchetRelay_Admin_ExtensionImpact, removed, "removed")
+RATCHET_ACCESSOR(RatchetRelay_Admin_ExtensionImpact, enabledCount, "enabledCount")
+
+RATCHET_ACCESSOR(RatchetRelay_Admin_SampledMessage, sequence, "sequence")
+RATCHET_ACCESSOR(RatchetRelay_Admin_SampledMessage, commitTime, "commitTime")
+RATCHET_ACCESSOR(RatchetRelay_Admin_SampledMessage, messageId, "messageId")
+RATCHET_ACCESSOR(RatchetRelay_Admin_SampledMessage, value, "value")
+RATCHET_ACCESSOR(RatchetRelay_Admin_SampledMessage, valueSize, "valueSize")
+RATCHET_ACCESSOR(RatchetRelay_Admin_SampledMessage, schemaVersion, "schemaVersion")
+
+RATCHET_ACCESSOR(RatchetRelay_Admin_AclTable, version, "version")
+RATCHET_ACCESSOR(RatchetRelay_Admin_AclTable, rules, "rules")
+
+RATCHET_ACCESSOR(RatchetRelay_Admin_AclRule, principalPattern, "principalPattern")
+RATCHET_ACCESSOR(RatchetRelay_Admin_AclRule, topicPattern, "topicPattern")
+RATCHET_ACCESSOR(RatchetRelay_Admin_AclRule, actions, "actions")
+
+RATCHET_ACCESSOR(RatchetRelay_Admin_ExtensionReply, code, "code")
+RATCHET_ACCESSOR(RatchetRelay_Admin_ExtensionReply, text, "text")
+RATCHET_ACCESSOR(RatchetRelay_Admin_ExtensionReply, body, "body")

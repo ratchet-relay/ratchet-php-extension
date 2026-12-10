@@ -20,7 +20,7 @@ function attempt(callable $f): void
         ratchet_test_busy($f);
         echo "no error\n";
     } catch (ServerException $e) {
-        echo get_class($e), ': ', $e->getMessage(), ' ', $e->errorCode->name, "\n";
+        echo get_class($e), ': ', $e->getMessage(), ' ', $e->errorCode()->name, "\n";
     } catch (Throwable $e) {
         echo get_class($e), ': ', $e->getMessage(), "\n";
     }
@@ -31,7 +31,7 @@ $topics = $client->admin()->topics();
 $name = 'php-admin-topics';
 
 try {
-    ratchet_test_busy(fn() => $topics->drop($name));
+    ratchet_test_busy(fn() => $topics->delete($name));
 } catch (ServerException $e) {
 }
 
@@ -41,39 +41,39 @@ $info = ratchet_test_busy(fn() => $topics->create($name, new TopicOptions(
     retention: Retention::ofMillis(3600000),
     encryption: Encryption::Off,
 )));
-var_dump($info->name, $info->id > 0, $info->group, $info->partitions, $info->maxMessageBytes, $info->segmentBytes > 0);
-var_dump($info->retention->milliseconds, $info->messageCount, $info->encrypted, $info->settingsVersion, $info->extensionVersion, $info->extensions);
+var_dump($info->name(), $info->id() > 0, $info->group(), $info->partitions(), $info->maxMessageBytes(), $info->segmentBytes() > 0);
+var_dump($info->retention()->milliseconds(), $info->messageCount(), $info->isEncrypted(), $info->settingsVersion(), $info->extensionVersion(), $info->extensions());
 
 attempt(fn() => $topics->create($name));
 attempt(fn() => $topics->create('not a topic'));
 
 var_dump($topics->get($name) == $info, $topics->get('php-no-such-topic'));
 attempt(fn() => $topics->get('php-*'));
-var_dump(in_array($name, array_map(fn($t) => $t->name, $topics->list()), true));
-var_dump(array_map(fn($t) => $t->name, $topics->list('php-admin-*')), $topics->list('php-nothing-*'));
+var_dump(in_array($name, array_map(fn($t) => $t->name(), $topics->list()), true));
+var_dump(array_map(fn($t) => $t->name(), $topics->list('php-admin-*')), $topics->list('php-nothing-*'));
 
 /* A preview changes nothing. */
-$impact = ratchet_test_busy(fn() => $topics->previewAlter(new TopicChange($info, retention: Retention::ofMillis(1000), maxMessageBytes: 2048)));
-var_dump($impact->topicId === $info->id, $impact->settingsVersion, $impact->changed, $impact->reductions);
-var_dump($impact->oldRetention->milliseconds, $impact->newRetention->milliseconds, $impact->oldMaxMessageBytes, $impact->newMaxMessageBytes, $impact->measured);
-var_dump($topics->get($name)->maxMessageBytes);
+$impact = ratchet_test_busy(fn() => $topics->previewUpdate(new TopicChange($info, retention: Retention::ofMillis(1000), maxMessageBytes: 2048)));
+var_dump($impact->topicId() === $info->id(), $impact->settingsVersion(), $impact->changed(), $impact->reductions());
+var_dump($impact->oldRetention()->milliseconds(), $impact->newRetention()->milliseconds(), $impact->oldMaxMessageBytes(), $impact->newMaxMessageBytes(), $impact->isMeasured());
+var_dump($topics->get($name)->maxMessageBytes());
 
-$impact = ratchet_test_busy(fn() => $topics->alter(new TopicChange($info, retention: Retention::forever())));
-var_dump($impact->settingsVersion, $impact->changed, $impact->reductions, $impact->newRetention->forever);
-attempt(fn() => $topics->alter(new TopicChange($info, maxMessageBytes: 2048)));
+$impact = ratchet_test_busy(fn() => $topics->update(new TopicChange($info, retention: Retention::forever())));
+var_dump($impact->settingsVersion(), $impact->changed(), $impact->reductions(), $impact->newRetention()->isForever());
+attempt(fn() => $topics->update(new TopicChange($info, maxMessageBytes: 2048)));
 $info = $topics->get($name);
-var_dump($info->retention->forever, $info->settingsVersion);
-var_dump(ratchet_test_busy(fn() => $topics->alter(new TopicChange($info, maxMessageBytes: 2048)))->reductions == [TopicSetting::MaxMessageBytes]);
+var_dump($info->retention()->isForever(), $info->settingsVersion());
+var_dump(ratchet_test_busy(fn() => $topics->update(new TopicChange($info, maxMessageBytes: 2048)))->reductions() == [TopicSetting::MaxMessageBytes]);
 
 /* Sample: nothing, then a message, then one whose value does not fit. */
 var_dump($topics->sample($name));
 $message = ratchet_test_message(str_repeat('v', 1000));
 ratchet_test_busy(fn() => $client->send($name, $message));
 $sample = $topics->sample($name);
-var_dump($sample->sequence, $sample->messageId == $message->id, $sample->value === $message->value, $sample->valueSize, $sample->schemaVersion);
-var_dump(abs($sample->commitTime->getTimestamp() - time()) < 300, $sample->commitTime->getTimezone()->getName());
+var_dump($sample->sequence(), $sample->messageId() == $message->id(), $sample->value() === $message->value(), $sample->valueSize(), $sample->schemaVersion());
+var_dump(abs($sample->commitTime()->getTimestamp() - time()) < 300, $sample->commitTime()->getTimezone()->getName());
 $sample = $topics->sample($name, 100);
-var_dump($sample->value, $sample->valueSize);
+var_dump($sample->value(), $sample->valueSize());
 attempt(fn() => $topics->sample($name, 0));
 attempt(fn() => $topics->sample('php-no-such-topic'));
 
@@ -84,11 +84,11 @@ attempt(fn() => $client->admin()->extensions()->call('rr_no_such_extension', 'op
 attempt(fn() => $client->admin()->extensions()->call('rr_no_such_extension', 'op'));
 attempt(fn() => $client->admin()->extensions()->call('', 'op'));
 
-$preview = ratchet_test_busy(fn() => $topics->previewDrop($name));
-var_dump($preview->topicId === $info->id, $preview->partitions, $preview->messageCount, $preview->bytes > 0, $preview->droppedGroup, $preview->measured);
+$preview = ratchet_test_busy(fn() => $topics->previewDelete($name));
+var_dump($preview->topicId() === $info->id(), $preview->partitions(), $preview->messageCount(), $preview->bytes() > 0, $preview->deletedGroup(), $preview->isMeasured());
 var_dump($topics->get($name) !== null);
-var_dump(ratchet_test_busy(fn() => $topics->drop($name)) == $preview, $topics->get($name));
-attempt(fn() => $topics->drop($name));
+var_dump(ratchet_test_busy(fn() => $topics->delete($name)) == $preview, $topics->get($name));
+attempt(fn() => $topics->delete($name));
 
 $client->close();
 attempt(fn() => $topics->list());

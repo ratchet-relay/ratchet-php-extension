@@ -23,10 +23,10 @@ foreach (ErrorCode::cases() as $case) {
 echo count(ErrorCode::cases()), ' cases, retryable: ', implode(' ', $retryable), "\n";
 
 $e = new ServerException('refused', ErrorCode::Denied, 2);
-var_dump($e instanceof RatchetException, $e->getMessage(), $e->errorCode, $e->rawCode);
+var_dump($e instanceof RatchetException, $e->getMessage(), $e->errorCode(), $e->rawCode());
 
 $e = new RejectedException('rejected', 'rr_protobuf', 3, 'not valid');
-var_dump($e->getMessage(), $e->extension, $e->extensionCode, $e->text, $e->isRetryable());
+var_dump($e->getMessage(), $e->extension(), $e->extensionCode(), $e->text(), $e->isRetryable());
 ?>
 --EXPECT--
 bool(true)

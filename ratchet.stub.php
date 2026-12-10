@@ -87,7 +87,7 @@ namespace RatchetRelay {
      *         tls: new TlsConfig('client.crt', 'client.key', 'ca.crt'),
      *         serverIdentity: 'spiffe://example.org/node/*',
      *     );
-     *     $client->send('orders', new Message(MessageId::from('order', '1234', 'created'), $json));
+     *     $client->send('orders', new Message(MessageId::fromParts('order', '1234', 'created'), $json));
      *
      * @strict-properties
      * @not-serializable
@@ -142,17 +142,23 @@ namespace RatchetRelay {
      */
     final class TlsConfig
     {
-        /** The client certificate. */
-        public readonly string $certFile;
+        private readonly string $certFile;
 
-        /** The key of the certificate: unencrypted PKCS#8. */
-        public readonly string $keyFile;
+        private readonly string $keyFile;
 
-        /** The CA certificate that signed the certificates of the servers. */
-        public readonly string $caFile;
+        private readonly string $caFile;
 
         /** @throws \ValueError for an empty path */
         public function __construct(string $certFile, string $keyFile, string $caFile) {}
+
+        /** The client certificate. */
+        public function certFile(): string {}
+
+        /** The key of the certificate: unencrypted PKCS#8. */
+        public function keyFile(): string {}
+
+        /** The CA certificate that signed the certificates of the servers. */
+        public function caFile(): string {}
     }
 
     /**
@@ -163,11 +169,9 @@ namespace RatchetRelay {
      */
     final class NodeAddress implements \Stringable
     {
-        /** A host name or an IP address, without brackets. */
-        public readonly string $host;
+        private readonly string $host;
 
-        /** 1 to 65535. */
-        public readonly int $port;
+        private readonly int $port;
 
         /**
          * @param string $host a host name or an IP address. An IPv6 address may have brackets
@@ -185,6 +189,12 @@ namespace RatchetRelay {
 
         /** "host:port", or "[ipv6]:port". */
         public function __toString(): string {}
+
+        /** A host name or an IP address, without brackets. */
+        public function host(): string {}
+
+        /** 1 to 65535. */
+        public function port(): int {}
     }
 
     /**
@@ -194,20 +204,15 @@ namespace RatchetRelay {
      */
     final class ServerLimits
     {
-        /** The largest message the server takes, in bytes. A topic may set a lower limit. */
-        public readonly int $maxMessageBytes;
+        private readonly int $maxMessageBytes;
 
-        /** The largest frame body the server takes, in bytes. */
-        public readonly int $maxFrameBytes;
+        private readonly int $maxFrameBytes;
 
-        /** The most bytes in one transaction. */
-        public readonly int $transactionMaxBytes;
+        private readonly int $transactionMaxBytes;
 
-        /** The most messages in one transaction. */
-        public readonly int $transactionMaxMessages;
+        private readonly int $transactionMaxMessages;
 
-        /** How long an open transaction may last, in milliseconds. */
-        public readonly int $transactionTimeoutMs;
+        private readonly int $transactionTimeoutMs;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
@@ -217,6 +222,21 @@ namespace RatchetRelay {
             int $transactionMaxMessages,
             int $transactionTimeoutMs,
         ) {}
+
+        /** The largest message the server takes, in bytes. A topic may set a lower limit. */
+        public function maxMessageBytes(): int {}
+
+        /** The largest frame body the server takes, in bytes. */
+        public function maxFrameBytes(): int {}
+
+        /** The most bytes in one transaction. */
+        public function transactionMaxBytes(): int {}
+
+        /** The most messages in one transaction. */
+        public function transactionMaxMessages(): int {}
+
+        /** How long an open transaction may last, in milliseconds. */
+        public function transactionTimeoutMs(): int {}
     }
 }
 
@@ -230,13 +250,17 @@ namespace RatchetRelay\Messaging {
      */
     final class Message
     {
-        /** The id, which the server uses to drop a message it already has. */
-        public readonly MessageId $id;
+        private readonly MessageId $id;
 
-        /** The value, possibly empty. */
-        public readonly string $value;
+        private readonly string $value;
 
         public function __construct(MessageId $id, string $value) {}
+
+        /** The id, which the server uses to drop a message it already has. */
+        public function id(): MessageId {}
+
+        /** The value, possibly empty. */
+        public function value(): string {}
     }
 
     /**
@@ -244,7 +268,7 @@ namespace RatchetRelay\Messaging {
      * id is already stored is not stored again. The caller chooses it, so a message sent again
      * after a failure keeps its id. Never all zeros.
      *
-     * random() makes a new id. from() makes a stable id from the parts that identify the message
+     * random() makes a new id. fromParts() makes a stable id from the parts that identify the message
      * in the application (an order number and an event name, for example), so that a process that
      * starts again sends the same id for the same event.
      *
@@ -276,7 +300,7 @@ namespace RatchetRelay\Messaging {
          * @param string ...$parts at least one part. An empty part is allowed
          * @throws \ArgumentCountError when there is no part
          */
-        public static function from(string ...$parts): MessageId {}
+        public static function fromParts(string ...$parts): MessageId {}
 
         /**
          * Makes an id from 16 bytes.
@@ -326,7 +350,7 @@ namespace RatchetRelay\Admin {
      */
     interface AdminInterface
     {
-        /** Topics: create, read, change, drop and sample. */
+        /** Topics: create, read, update, delete and sample. */
         public function topics(): TopicsInterface;
 
         /** ACL rules: read and change. */
@@ -402,27 +426,27 @@ namespace RatchetRelay\Admin {
 
         /**
          * Changes settings of a topic. A reduction (a shorter retention, a smaller largest message
-         * or segment) is applied without a confirmation step: previewAlter() shows what it does.
+         * or segment) is applied without a confirmation step: previewUpdate() shows what it does.
          *
          * @throws \RatchetRelay\Exception\StaleVersionException when the settings changed since
          *         the TopicInfo the change was made from
          * @throws \RatchetRelay\Exception\ServerException with UnknownTopic
          */
-        public function alter(TopicChange $change): AlterImpact;
+        public function update(TopicChange $change): UpdateImpact;
 
-        /** Reports what alter() would do, and changes nothing. */
-        public function previewAlter(TopicChange $change): AlterImpact;
+        /** Reports what update() would do, and changes nothing. */
+        public function previewUpdate(TopicChange $change): UpdateImpact;
 
         /**
-         * Drops a topic and its messages. A data group that loses its last topic goes with it.
-         * A drop cannot be undone.
+         * Deletes a topic and its messages. A data group that loses its last topic goes with it.
+         * A delete cannot be undone.
          *
          * @throws \RatchetRelay\Exception\ServerException with UnknownTopic
          */
-        public function drop(string $name): DropImpact;
+        public function delete(string $name): DeleteImpact;
 
-        /** Reports what drop() would remove, and changes nothing. */
-        public function previewDrop(string $name): DropImpact;
+        /** Reports what delete() would remove, and changes nothing. */
+        public function previewDelete(string $name): DeleteImpact;
 
         /**
          * Enables or disables extensions on a topic.
@@ -470,13 +494,13 @@ namespace RatchetRelay\Admin {
 
         public function list(?string $pattern = null): array {}
 
-        public function alter(TopicChange $change): AlterImpact {}
+        public function update(TopicChange $change): UpdateImpact {}
 
-        public function previewAlter(TopicChange $change): AlterImpact {}
+        public function previewUpdate(TopicChange $change): UpdateImpact {}
 
-        public function drop(string $name): DropImpact {}
+        public function delete(string $name): DeleteImpact {}
 
-        public function previewDrop(string $name): DropImpact {}
+        public function previewDelete(string $name): DeleteImpact {}
 
         public function changeExtensions(ExtensionChange $change): ExtensionImpact {}
 
@@ -492,20 +516,17 @@ namespace RatchetRelay\Admin {
      */
     final class TopicOptions
     {
-        public readonly ?int $partitions;
-        public readonly ?int $maxMessageBytes;
-        public readonly ?int $segmentBytes;
-        public readonly ?Retention $retention;
-        public readonly Encryption $encryption;
+        private readonly ?int $partitions;
+        private readonly ?int $maxMessageBytes;
+        private readonly ?int $segmentBytes;
+        private readonly ?Retention $retention;
+        private readonly Encryption $encryption;
 
-        /** The data group the topic joins, or makes when $createGroup is true. */
-        public readonly ?string $group;
+        private readonly ?string $group;
 
-        /** Whether the create makes the data group. */
-        public readonly bool $createGroup;
+        private readonly bool $newGroup;
 
-        /** @var array<int, string> */
-        public readonly array $extensions;
+        private readonly array $extensions;
 
         /**
          * @param int|null $partitions 1 or more. It cannot be changed later
@@ -513,10 +534,10 @@ namespace RatchetRelay\Admin {
          * @param int|null $segmentBytes the size of a log segment file, 1 or more
          * @param string|null $group a data group that exists. null is the default group. The
          *        group of a topic cannot be changed later
-         * @param bool $createGroup make the group with the topic. It needs a group name
+         * @param bool $newGroup make the group with the topic. It needs a group name
          * @param array<int, string> $extensions the extensions to enable with the topic, at most
          *        8, no name twice
-         * @throws \ValueError for a value out of range, createGroup without a group, or a bad
+         * @throws \ValueError for a value out of range, newGroup without a group, or a bad
          *         list of extensions
          */
         public function __construct(
@@ -526,9 +547,28 @@ namespace RatchetRelay\Admin {
             ?Retention $retention = null,
             Encryption $encryption = Encryption::ServerDefault,
             ?string $group = null,
-            bool $createGroup = false,
+            bool $newGroup = false,
             array $extensions = [],
         ) {}
+
+        public function partitions(): ?int {}
+
+        public function maxMessageBytes(): ?int {}
+
+        public function segmentBytes(): ?int {}
+
+        public function retention(): ?Retention {}
+
+        public function encryption(): Encryption {}
+
+        /** The data group the topic joins, or makes when $newGroup is true. */
+        public function group(): ?string {}
+
+        /** Whether the create makes the data group. */
+        public function isNewGroup(): bool {}
+
+        /** @return array<int, string> */
+        public function extensions(): array {}
     }
 
     /** Encryption at rest of a topic. It cannot be changed later. */
@@ -546,12 +586,11 @@ namespace RatchetRelay\Admin {
      */
     final class Retention
     {
-        /** The time in milliseconds. null for forever() and serverDefault(). */
-        public readonly ?int $milliseconds;
+        private readonly ?int $milliseconds;
 
-        public readonly bool $forever;
+        private readonly bool $forever;
 
-        public readonly bool $serverDefault;
+        private readonly bool $serverDefault;
 
         private function __construct() {}
 
@@ -561,6 +600,13 @@ namespace RatchetRelay\Admin {
         public static function forever(): Retention {}
 
         public static function serverDefault(): Retention {}
+
+        /** The time in milliseconds. null for forever() and serverDefault(). */
+        public function milliseconds(): ?int {}
+
+        public function isForever(): bool {}
+
+        public function isServerDefault(): bool {}
     }
 
     /**
@@ -570,32 +616,26 @@ namespace RatchetRelay\Admin {
      */
     final class TopicInfo
     {
-        public readonly string $name;
-        public readonly int $id;
+        private readonly string $name;
+        private readonly int $id;
 
-        /** The data group of the topic: "default" for the default group. */
-        public readonly string $group;
+        private readonly string $group;
 
-        public readonly int $partitions;
-        public readonly int $maxMessageBytes;
-        public readonly int $segmentBytes;
+        private readonly int $partitions;
+        private readonly int $maxMessageBytes;
+        private readonly int $segmentBytes;
 
-        /** A time or for ever, never the server default. */
-        public readonly Retention $retention;
+        private readonly Retention $retention;
 
-        /** The messages held now: a snapshot, not exact. */
-        public readonly int $messageCount;
+        private readonly int $messageCount;
 
-        public readonly bool $encrypted;
+        private readonly bool $encrypted;
 
-        /** Starts at 1 and goes up with each change of the settings. */
-        public readonly int $settingsVersion;
+        private readonly int $settingsVersion;
 
-        /** Starts at 1 and goes up with each change of the extensions. */
-        public readonly int $extensionVersion;
+        private readonly int $extensionVersion;
 
-        /** @var array<int, string> the enabled extensions */
-        public readonly array $extensions;
+        private readonly array $extensions;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
@@ -612,6 +652,36 @@ namespace RatchetRelay\Admin {
             int $extensionVersion,
             array $extensions,
         ) {}
+
+        public function name(): string {}
+
+        public function id(): int {}
+
+        /** The data group of the topic: "default" for the default group. */
+        public function group(): string {}
+
+        public function partitions(): int {}
+
+        public function maxMessageBytes(): int {}
+
+        public function segmentBytes(): int {}
+
+        /** A time or for ever, never the server default. */
+        public function retention(): Retention {}
+
+        /** The messages held now: a snapshot, not exact. */
+        public function messageCount(): int {}
+
+        public function isEncrypted(): bool {}
+
+        /** Starts at 1 and goes up with each change of the settings. */
+        public function settingsVersion(): int {}
+
+        /** Starts at 1 and goes up with each change of the extensions. */
+        public function extensionVersion(): int {}
+
+        /** @return array<int, string> the enabled extensions */
+        public function extensions(): array {}
     }
 
     /**
@@ -622,15 +692,13 @@ namespace RatchetRelay\Admin {
      */
     final class TopicChange
     {
-        /** The name of the topic. */
-        public readonly string $topic;
+        private readonly string $topic;
 
-        /** The settings version the change was made from. */
-        public readonly int $expectedVersion;
+        private readonly int $expectedVersion;
 
-        public readonly ?Retention $retention;
-        public readonly ?int $maxMessageBytes;
-        public readonly ?int $segmentBytes;
+        private readonly ?Retention $retention;
+        private readonly ?int $maxMessageBytes;
+        private readonly ?int $segmentBytes;
 
         /**
          * @param Retention|null $retention a time or for ever, not the server default
@@ -642,6 +710,18 @@ namespace RatchetRelay\Admin {
             ?int $maxMessageBytes = null,
             ?int $segmentBytes = null,
         ) {}
+
+        /** The name of the topic. */
+        public function topic(): string {}
+
+        /** The settings version the change was made from. */
+        public function expectedVersion(): int {}
+
+        public function retention(): ?Retention {}
+
+        public function maxMessageBytes(): ?int {}
+
+        public function segmentBytes(): ?int {}
     }
 
     /**
@@ -651,17 +731,13 @@ namespace RatchetRelay\Admin {
      */
     final class ExtensionChange
     {
-        /** The name of the topic. */
-        public readonly string $topic;
+        private readonly string $topic;
 
-        /** The extension version the change was made from. */
-        public readonly int $expectedVersion;
+        private readonly int $expectedVersion;
 
-        /** @var array<int, string> */
-        public readonly array $enable;
+        private readonly array $enable;
 
-        /** @var array<int, string> */
-        public readonly array $disable;
+        private readonly array $disable;
 
         /**
          * @param array<int, string> $enable at most 8 names
@@ -669,9 +745,21 @@ namespace RatchetRelay\Admin {
          * @throws \ValueError for no name at all, a bad name, or a name given twice
          */
         public function __construct(TopicInfo $topic, array $enable = [], array $disable = []) {}
+
+        /** The name of the topic. */
+        public function topic(): string {}
+
+        /** The extension version the change was made from. */
+        public function expectedVersion(): int {}
+
+        /** @return array<int, string> */
+        public function enable(): array {}
+
+        /** @return array<int, string> */
+        public function disable(): array {}
     }
 
-    /** A setting of a topic that alter() can change. */
+    /** A setting of a topic that update() can change. */
     enum TopicSetting
     {
         case Retention;
@@ -684,37 +772,29 @@ namespace RatchetRelay\Admin {
      *
      * @strict-properties
      */
-    final class AlterImpact
+    final class UpdateImpact
     {
-        public readonly int $topicId;
+        private readonly int $topicId;
 
-        /** The settings version after the change. For a preview, the current one. */
-        public readonly int $settingsVersion;
+        private readonly int $settingsVersion;
 
-        /** @var array<int, TopicSetting> the settings whose value changes */
-        public readonly array $changed;
+        private readonly array $changed;
 
-        /** @var array<int, TopicSetting> the changed settings that take something away */
-        public readonly array $reductions;
+        private readonly array $reductions;
 
-        public readonly Retention $oldRetention;
-        public readonly Retention $newRetention;
-        public readonly int $oldMaxMessageBytes;
-        public readonly int $newMaxMessageBytes;
-        public readonly int $oldSegmentBytes;
-        public readonly int $newSegmentBytes;
+        private readonly Retention $oldRetention;
+        private readonly Retention $newRetention;
+        private readonly int $oldMaxMessageBytes;
+        private readonly int $newMaxMessageBytes;
+        private readonly int $oldSegmentBytes;
+        private readonly int $newSegmentBytes;
 
-        /** The segment files the next retention pass removes. 0 unless the retention is cut. */
-        public readonly int $removedFiles;
+        private readonly int $removedFiles;
 
-        public readonly int $removedBytes;
-        public readonly int $removedMessages;
+        private readonly int $removedBytes;
+        private readonly int $removedMessages;
 
-        /**
-         * Whether the node that answered read the files of the topic. When false, the three
-         * removed counts are 0 because they were not measured.
-         */
-        public readonly bool $measured;
+        private readonly bool $measured;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
@@ -733,45 +813,71 @@ namespace RatchetRelay\Admin {
             int $removedMessages,
             bool $measured,
         ) {}
+
+        public function topicId(): int {}
+
+        /** The settings version after the change. For a preview, the current one. */
+        public function settingsVersion(): int {}
+
+        /** @return array<int, TopicSetting> the settings whose value changes */
+        public function changed(): array {}
+
+        /** @return array<int, TopicSetting> the changed settings that take something away */
+        public function reductions(): array {}
+
+        public function oldRetention(): Retention {}
+
+        public function newRetention(): Retention {}
+
+        public function oldMaxMessageBytes(): int {}
+
+        public function newMaxMessageBytes(): int {}
+
+        public function oldSegmentBytes(): int {}
+
+        public function newSegmentBytes(): int {}
+
+        /** The segment files the next retention pass removes. 0 unless the retention is cut. */
+        public function removedFiles(): int {}
+
+        public function removedBytes(): int {}
+
+        public function removedMessages(): int {}
+
+        /**
+         * Whether the node that answered read the files of the topic. When false, the three
+         * removed counts are 0 because they were not measured.
+         */
+        public function isMeasured(): bool {}
     }
 
     /**
-     * What a drop of a topic removed, or would remove. The counts are a snapshot.
+     * What a delete of a topic removed, or would remove. The counts are a snapshot.
      *
      * @strict-properties
      */
-    final class DropImpact
+    final class DeleteImpact
     {
-        public readonly int $topicId;
-        public readonly int $partitions;
-        public readonly int $messageCount;
+        private readonly int $topicId;
+        private readonly int $partitions;
+        private readonly int $messageCount;
 
-        /** The size of the files of the topic. */
-        public readonly int $bytes;
+        private readonly int $bytes;
 
-        /** The ACL rules whose topic pattern is exactly the name: the drop removes them. */
-        public readonly int $aclRules;
+        private readonly int $aclRules;
 
-        public readonly int $activeConsumers;
-        public readonly int $cursors;
+        private readonly int $activeConsumers;
+        private readonly int $cursors;
 
-        /** The open transactions with messages for the topic: the drop rolls them back. */
-        public readonly int $stagedTransactions;
+        private readonly int $stagedTransactions;
 
-        /** The prepared transactions with messages for the topic: the drop aborts them. */
-        public readonly int $preparedTransactions;
+        private readonly int $preparedTransactions;
 
-        /** The data group that goes with the topic, because the topic was its last one. */
-        public readonly ?string $droppedGroup;
+        private readonly ?string $deletedGroup;
 
-        public readonly int $droppedGroupBytes;
+        private readonly int $deletedGroupBytes;
 
-        /**
-         * Whether the node that answered read the counts. When false, messageCount, bytes,
-         * activeConsumers, cursors, the two transaction counts and droppedGroupBytes are 0
-         * because they were not measured.
-         */
-        public readonly bool $measured;
+        private readonly bool $measured;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
@@ -784,10 +890,44 @@ namespace RatchetRelay\Admin {
             int $cursors,
             int $stagedTransactions,
             int $preparedTransactions,
-            ?string $droppedGroup,
-            int $droppedGroupBytes,
+            ?string $deletedGroup,
+            int $deletedGroupBytes,
             bool $measured,
         ) {}
+
+        public function topicId(): int {}
+
+        public function partitions(): int {}
+
+        public function messageCount(): int {}
+
+        /** The size of the files of the topic. */
+        public function bytes(): int {}
+
+        /** The ACL rules whose topic pattern is exactly the name: the delete removes them. */
+        public function aclRules(): int {}
+
+        public function activeConsumers(): int {}
+
+        public function cursors(): int {}
+
+        /** The open transactions with messages for the topic: the delete rolls them back. */
+        public function stagedTransactions(): int {}
+
+        /** The prepared transactions with messages for the topic: the delete aborts them. */
+        public function preparedTransactions(): int {}
+
+        /** The data group that goes with the topic, because the topic was its last one. */
+        public function deletedGroup(): ?string {}
+
+        public function deletedGroupBytes(): int {}
+
+        /**
+         * Whether the node that answered read the counts. When false, messageCount, bytes,
+         * activeConsumers, cursors, the two transaction counts and deletedGroupBytes are 0
+         * because they were not measured.
+         */
+        public function isMeasured(): bool {}
     }
 
     /**
@@ -797,19 +937,15 @@ namespace RatchetRelay\Admin {
      */
     final class ExtensionImpact
     {
-        public readonly int $topicId;
+        private readonly int $topicId;
 
-        /** The extension version after the change. For a preview, the current one. */
-        public readonly int $extensionVersion;
+        private readonly int $extensionVersion;
 
-        /** The extensions the change enables that were not enabled. */
-        public readonly int $added;
+        private readonly int $added;
 
-        /** The extensions the change disables that were enabled. */
-        public readonly int $removed;
+        private readonly int $removed;
 
-        /** The extensions enabled on the topic after the change. */
-        public readonly int $enabledCount;
+        private readonly int $enabledCount;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
@@ -819,6 +955,20 @@ namespace RatchetRelay\Admin {
             int $removed,
             int $enabledCount,
         ) {}
+
+        public function topicId(): int {}
+
+        /** The extension version after the change. For a preview, the current one. */
+        public function extensionVersion(): int {}
+
+        /** The extensions the change enables that were not enabled. */
+        public function added(): int {}
+
+        /** The extensions the change disables that were enabled. */
+        public function removed(): int {}
+
+        /** The extensions enabled on the topic after the change. */
+        public function enabledCount(): int {}
     }
 
     /**
@@ -828,22 +978,17 @@ namespace RatchetRelay\Admin {
      */
     final class SampledMessage
     {
-        /** The position of the message in the topic. */
-        public readonly int $sequence;
+        private readonly int $sequence;
 
-        /** When the message was committed, to the microsecond, in UTC. */
-        public readonly \DateTimeImmutable $commitTime;
+        private readonly \DateTimeImmutable $commitTime;
 
-        public readonly MessageId $messageId;
+        private readonly MessageId $messageId;
 
-        /** The value. null when it was left out because it did not fit in the budget. */
-        public readonly ?string $value;
+        private readonly ?string $value;
 
-        /** The size of the value in bytes, also when $value is null. */
-        public readonly int $valueSize;
+        private readonly int $valueSize;
 
-        /** The schema version an extension stamped on the message, 0 for none. */
-        public readonly int $schemaVersion;
+        private readonly int $schemaVersion;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
@@ -854,6 +999,23 @@ namespace RatchetRelay\Admin {
             int $valueSize,
             int $schemaVersion,
         ) {}
+
+        /** The position of the message in the topic. */
+        public function sequence(): int {}
+
+        /** When the message was committed, to the microsecond, in UTC. */
+        public function commitTime(): \DateTimeImmutable {}
+
+        public function messageId(): MessageId {}
+
+        /** The value. null when it was left out because it did not fit in the budget. */
+        public function value(): ?string {}
+
+        /** The size of the value in bytes, also when $value is null. */
+        public function valueSize(): int {}
+
+        /** The schema version an extension stamped on the message, 0 for none. */
+        public function schemaVersion(): int {}
     }
 
     /**
@@ -913,16 +1075,20 @@ namespace RatchetRelay\Admin {
      */
     final class AclTable
     {
-        public readonly int $version;
+        private readonly int $version;
 
-        /** @var array<int, AclRule> in table order */
-        public readonly array $rules;
+        private readonly array $rules;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
             int $version,
             array $rules,
         ) {}
+
+        public function version(): int {}
+
+        /** @return array<int, AclRule> in table order */
+        public function rules(): array {}
     }
 
     /**
@@ -933,11 +1099,10 @@ namespace RatchetRelay\Admin {
      */
     final class AclRule
     {
-        public readonly string $principalPattern;
-        public readonly string $topicPattern;
+        private readonly string $principalPattern;
+        private readonly string $topicPattern;
 
-        /** @var array<int, AclAction> */
-        public readonly array $actions;
+        private readonly array $actions;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
@@ -945,6 +1110,13 @@ namespace RatchetRelay\Admin {
             string $topicPattern,
             array $actions,
         ) {}
+
+        public function principalPattern(): string {}
+
+        public function topicPattern(): string {}
+
+        /** @return array<int, AclAction> */
+        public function actions(): array {}
     }
 
     /** What an ACL rule allows. */
@@ -956,7 +1128,7 @@ namespace RatchetRelay\Admin {
         /** Subscribe to the topic and sample it. */
         case Consume;
 
-        /** Create, alter and drop the topic, and change its rules. */
+        /** Create, update and delete the topic, and change its rules. */
         case Admin;
 
         /** Read health and the node list. Only on "*". */
@@ -1071,14 +1243,11 @@ namespace RatchetRelay\Admin {
      */
     final class ExtensionReply
     {
-        /** 0 for success, else the code of the op. */
-        public readonly int $code;
+        private readonly int $code;
 
-        /** The reason, set only when the code is not 0. */
-        public readonly string $text;
+        private readonly string $text;
 
-        /** The reply, in a form the extension defines. */
-        public readonly string $body;
+        private readonly string $body;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
@@ -1086,6 +1255,15 @@ namespace RatchetRelay\Admin {
             string $text,
             string $body,
         ) {}
+
+        /** 0 for success, else the code of the op. */
+        public function code(): int {}
+
+        /** The reason, set only when the code is not 0. */
+        public function text(): string {}
+
+        /** The reply, in a form the extension defines. */
+        public function body(): string {}
     }
 }
 
@@ -1120,29 +1298,6 @@ namespace RatchetRelay\Cluster {
          * @throws \RatchetRelay\Exception\ConnectionException when no reply came
          */
         public function health(): ClusterHealth;
-
-        /**
-         * A shortcut for nodes()->list().
-         *
-         * @return array<int, NodeInfo>
-         */
-        public function listNodes(): array;
-
-        /**
-         * A shortcut for nodes()->health($node): the health of that one node, asked on a
-         * connection of its own.
-         */
-        public function nodeHealth(\RatchetRelay\NodeAddress $node): NodeHealth;
-
-        /**
-         * A shortcut for groups()->list().
-         *
-         * @return array<int, DataGroupInfo>
-         */
-        public function listGroups(): array;
-
-        /** A shortcut for settings()->get(). */
-        public function getSettings(): ClusterSettings;
     }
 
     /**
@@ -1165,13 +1320,6 @@ namespace RatchetRelay\Cluster {
 
         public function health(): ClusterHealth {}
 
-        public function listNodes(): array {}
-
-        public function nodeHealth(\RatchetRelay\NodeAddress $node): NodeHealth {}
-
-        public function listGroups(): array {}
-
-        public function getSettings(): ClusterSettings {}
     }
 
     /**
@@ -1307,31 +1455,25 @@ namespace RatchetRelay\Cluster {
 
     /**
      * A member node as one node saw it when it answered. It has no leader flag: a leader belongs
-     * to a group, see DataGroupInfo::$leader.
+     * to a group, see DataGroupInfo::leader().
      *
      * @strict-properties
      */
     final class NodeInfo
     {
-        /** The id the leader derived from the address. */
-        public readonly int $id;
+        private readonly int $id;
 
-        public readonly NodeAddress $address;
+        private readonly NodeAddress $address;
 
-        /** The node has a vote. */
-        public readonly bool $voting;
+        private readonly bool $voting;
 
-        /** The node stays without a vote until it is promoted. */
-        public readonly bool $readOnly;
+        private readonly bool $readOnly;
 
-        /** This is the node that answered. */
-        public readonly bool $answeringNode;
+        private readonly bool $answeringNode;
 
-        /** The health the answering node holds of this node. */
-        public readonly NodeHealth $health;
+        private readonly NodeHealth $health;
 
-        /** The age of that health report in milliseconds, null when the node never reported. */
-        public readonly ?int $healthReportAgeMs;
+        private readonly ?int $healthReportAgeMs;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
@@ -1343,6 +1485,26 @@ namespace RatchetRelay\Cluster {
             NodeHealth $health,
             ?int $healthReportAgeMs,
         ) {}
+
+        /** The id the leader derived from the address. */
+        public function id(): int {}
+
+        public function address(): NodeAddress {}
+
+        /** The node has a vote. */
+        public function isVoting(): bool {}
+
+        /** The node stays without a vote until it is promoted. */
+        public function isReadOnly(): bool {}
+
+        /** This is the node that answered. */
+        public function isAnsweringNode(): bool {}
+
+        /** The health the answering node holds of this node. */
+        public function health(): NodeHealth {}
+
+        /** The age of that health report in milliseconds, null when the node never reported. */
+        public function healthReportAgeMs(): ?int {}
     }
 
     /**
@@ -1352,17 +1514,11 @@ namespace RatchetRelay\Cluster {
      */
     final class NodeHealth
     {
-        public readonly HealthState $state;
+        private readonly HealthState $state;
 
-        /**
-         * Why the node is not Ok.
-         *
-         * @var array<int, HealthReason>
-         */
-        public readonly array $reasons;
+        private readonly array $reasons;
 
-        /** The reason bits this extension has no HealthReason for, 0 when there are none. */
-        public readonly int $unknownReasonBits;
+        private readonly int $unknownReasonBits;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
@@ -1370,6 +1526,18 @@ namespace RatchetRelay\Cluster {
             array $reasons,
             int $unknownReasonBits,
         ) {}
+
+        public function state(): HealthState {}
+
+        /**
+         * Why the node is not Ok.
+         *
+         * @return array<int, HealthReason>
+         */
+        public function reasons(): array {}
+
+        /** The reason bits this extension has no HealthReason for, 0 when there are none. */
+        public function unknownReasonBits(): int {}
     }
 
     /** The state of a node. */
@@ -1403,24 +1571,28 @@ namespace RatchetRelay\Cluster {
      */
     final class ClusterHealth
     {
-        /**
-         * The worst state among the members, in the order Ok, Degraded, Unknown, Unhealthy.
-         * Unknown when there is no member.
-         */
-        public readonly HealthState $worstState;
+        private readonly HealthState $worstState;
 
-        /**
-         * The members, in the order of the node that answered.
-         *
-         * @var array<int, NodeInfo>
-         */
-        public readonly array $nodes;
+        private readonly array $nodes;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
             HealthState $worstState,
             array $nodes,
         ) {}
+
+        /**
+         * The worst state among the members, in the order Ok, Degraded, Unknown, Unhealthy.
+         * Unknown when there is no member.
+         */
+        public function worstState(): HealthState {}
+
+        /**
+         * The members, in the order of the node that answered.
+         *
+         * @return array<int, NodeInfo>
+         */
+        public function nodes(): array {}
     }
 
     /**
@@ -1488,62 +1660,32 @@ namespace RatchetRelay\Cluster {
      */
     final class DataGroupInfo
     {
-        public readonly string $name;
+        private readonly string $name;
 
-        /** The leader of the group, null when it is not known or the group is not hosted. */
-        public readonly ?NodeInfo $leader;
+        private readonly ?NodeInfo $leader;
 
-        /**
-         * Every member. Empty when the node that answered does not run the group.
-         *
-         * @var array<int, NodeInfo>
-         */
-        public readonly array $members;
+        private readonly array $members;
 
-        /**
-         * The members with a vote.
-         *
-         * @var array<int, NodeInfo>
-         */
-        public readonly array $voters;
+        private readonly array $voters;
 
-        /**
-         * The members without a vote.
-         *
-         * @var array<int, NodeInfo>
-         */
-        public readonly array $learners;
+        private readonly array $learners;
 
-        /** The topics in the group. 0 for the cluster group. */
-        public readonly int $topicCount;
+        private readonly int $topicCount;
 
-        /**
-         * An upper bound of the bytes of the log of the group on the node that answered. 0 when
-         * that node does not run the group.
-         */
-        public readonly int $txlogBytes;
+        private readonly int $txlogBytes;
 
-        /** The zone the group is placed in, null for none. */
-        public readonly ?string $zoneFilter;
+        private readonly ?string $zoneFilter;
 
-        /**
-         * The tags the group is placed by.
-         *
-         * @var array<int, string>
-         */
-        public readonly array $tagFilters;
+        private readonly array $tagFilters;
 
-        public readonly bool $clusterGroup;
-        public readonly bool $defaultGroup;
+        private readonly bool $clusterGroup;
+        private readonly bool $defaultGroup;
 
-        /** A voter is unhealthy or has no recent report, or no leader is known. */
-        public readonly bool $degraded;
+        private readonly bool $degraded;
 
-        /** The node that answered runs this group. When it does not, the members are not known. */
-        public readonly bool $hostedByAnsweringNode;
+        private readonly bool $hostedByAnsweringNode;
 
-        /** A leader transfer runs. Only the leader of the group knows. */
-        public readonly bool $leaderTransferRunning;
+        private readonly bool $leaderTransferRunning;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
@@ -1562,6 +1704,64 @@ namespace RatchetRelay\Cluster {
             bool $hostedByAnsweringNode,
             bool $leaderTransferRunning,
         ) {}
+
+        public function name(): string {}
+
+        /** The leader of the group, null when it is not known or the group is not hosted. */
+        public function leader(): ?NodeInfo {}
+
+        /**
+         * Every member. Empty when the node that answered does not run the group.
+         *
+         * @return array<int, NodeInfo>
+         */
+        public function members(): array {}
+
+        /**
+         * The members with a vote.
+         *
+         * @return array<int, NodeInfo>
+         */
+        public function voters(): array {}
+
+        /**
+         * The members without a vote.
+         *
+         * @return array<int, NodeInfo>
+         */
+        public function learners(): array {}
+
+        /** The topics in the group. 0 for the cluster group. */
+        public function topicCount(): int {}
+
+        /**
+         * An upper bound of the bytes of the log of the group on the node that answered. 0 when
+         * that node does not run the group.
+         */
+        public function txlogBytes(): int {}
+
+        /** The zone the group is placed in, null for none. */
+        public function zoneFilter(): ?string {}
+
+        /**
+         * The tags the group is placed by.
+         *
+         * @return array<int, string>
+         */
+        public function tagFilters(): array {}
+
+        public function isClusterGroup(): bool {}
+
+        public function isDefaultGroup(): bool {}
+
+        /** A voter is unhealthy or has no recent report, or no leader is known. */
+        public function isDegraded(): bool {}
+
+        /** The node that answered runs this group. When it does not, the members are not known. */
+        public function isHostedByAnsweringNode(): bool {}
+
+        /** A leader transfer runs. Only the leader of the group knows. */
+        public function isLeaderTransferRunning(): bool {}
     }
 
     /**
@@ -1643,13 +1843,15 @@ namespace RatchetRelay\Cluster {
      */
     final class SettingResult
     {
-        /** The value takes effect only after each node restarts. */
-        public readonly bool $restartRequired;
+        private readonly bool $restartRequired;
 
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
             bool $restartRequired,
         ) {}
+
+        /** The value takes effect only after each node restarts. */
+        public function isRestartRequired(): bool {}
     }
 
     /**
@@ -1660,17 +1862,13 @@ namespace RatchetRelay\Cluster {
      */
     final class ClusterSettings
     {
-        /** The largest frame a node takes, in bytes. */
-        public readonly int $maxFrameBytes;
+        private readonly int $maxFrameBytes;
 
-        /** The appends a leader keeps in flight to one follower. */
-        public readonly int $maxInflightAppends;
+        private readonly int $maxInflightAppends;
 
-        /** The fewest voters a removal of a node may leave. */
-        public readonly int $minVoters;
+        private readonly int $minVoters;
 
-        /** The most data groups, the default one included. */
-        public readonly int $maxGroups;
+        private readonly int $maxGroups;
 
         /**
          * Null takes the default of the client library for that setting.
@@ -1690,6 +1888,18 @@ namespace RatchetRelay\Cluster {
 
         /** The defaults of the client library. */
         public static function defaults(): ClusterSettings {}
+
+        /** The largest frame a node takes, in bytes. */
+        public function maxFrameBytes(): int {}
+
+        /** The appends a leader keeps in flight to one follower. */
+        public function maxInflightAppends(): int {}
+
+        /** The fewest voters a removal of a node may leave. */
+        public function minVoters(): int {}
+
+        /** The most data groups, the default one included. */
+        public function maxGroups(): int {}
     }
 
     /**
@@ -1834,7 +2044,7 @@ namespace RatchetRelay\Extension\Protobuf {
          * One version with its files: version $version, or the newest that is not retired when
          * $version is null. Null when there is no such version, or when it was purged.
          */
-        public function show(string $topic, ?int $version = null): ?ProtobufSchema;
+        public function get(string $topic, ?int $version = null): ?ProtobufSchema;
 
         /** Marks a version as deprecated: it still accepts messages. Does nothing when it is. */
         public function deprecate(string $topic, int $version): void;
@@ -1877,7 +2087,7 @@ namespace RatchetRelay\Extension\Protobuf {
 
         public function list(string $topic): array {}
 
-        public function show(string $topic, ?int $version = null): ?ProtobufSchema {}
+        public function get(string $topic, ?int $version = null): ?ProtobufSchema {}
 
         public function deprecate(string $topic, int $version): void {}
 
@@ -1909,10 +2119,14 @@ namespace RatchetRelay\Extension\Protobuf {
      */
     final class SchemaVersion
     {
-        public readonly int $version;
-        public readonly SchemaState $state;
+        private readonly int $version;
+        private readonly SchemaState $state;
 
         public function __construct(int $version, SchemaState $state) {}
+
+        public function version(): int {}
+
+        public function state(): SchemaState {}
     }
 
     /**
@@ -1922,17 +2136,25 @@ namespace RatchetRelay\Extension\Protobuf {
      */
     final class ProtobufSchema
     {
-        public readonly int $version;
-        public readonly SchemaState $state;
+        private readonly int $version;
+        private readonly SchemaState $state;
 
-        /** The full name of the root message. */
-        public readonly string $rootMessage;
+        private readonly string $rootMessage;
 
-        /** @var array<string, string> file name to proto3 text, the root file first */
-        public readonly array $files;
+        private readonly array $files;
 
         /** @param array<string, string> $files */
         public function __construct(int $version, SchemaState $state, string $rootMessage, array $files) {}
+
+        public function version(): int {}
+
+        public function state(): SchemaState {}
+
+        /** The full name of the root message. */
+        public function rootMessage(): string {}
+
+        /** @return array<string, string> file name to proto3 text, the root file first */
+        public function files(): array {}
     }
 
 #ifdef HAVE_RATCHET_PROTOBUF
@@ -1950,14 +2172,9 @@ namespace RatchetRelay\Extension\Protobuf {
      */
     final class CompiledSchema
     {
-        /** The full name of the root message: of the newest version, when there are several. */
-        public readonly string $rootMessage;
+        private readonly string $rootMessage;
 
-        /**
-         * @var array<int, int> the numbers of the versions a message may be valid for, oldest
-         *      first. Empty after compile() and compileFiles(), which have no number
-         */
-        public readonly array $versions;
+        private readonly array $versions;
 
         private function __construct() {}
 
@@ -1997,6 +2214,15 @@ namespace RatchetRelay\Extension\Protobuf {
          * message is published. Null when the message is valid, else the first violation.
          */
         public function validate(string $message): ?MessageViolation {}
+
+        /** The full name of the root message: of the newest version, when there are several. */
+        public function rootMessage(): string {}
+
+        /**
+         * @return array<int, int> the numbers of the versions a message may be valid for, oldest
+         *      first. Empty after compile() and compileFiles(), which have no number
+         */
+        public function versions(): array {}
     }
 #endif
 
@@ -2042,22 +2268,32 @@ namespace RatchetRelay\Extension\Protobuf {
      */
     final class MessageViolation
     {
-        public readonly ViolationCode $code;
+        private readonly ViolationCode $code;
 
-        /** The number of the field the violation is about, 0 when it is about none. */
-        public readonly int $field;
+        private readonly int $field;
 
-        /** @var array<int, int> the field numbers that open the levels under the root */
-        public readonly array $path;
+        private readonly array $path;
 
-        /** The position in the message where the check failed. */
-        public readonly int $offset;
+        private readonly int $offset;
 
-        /** As the server words it, such as "unknown field 14 at path 3.1, offset 120". */
-        public readonly string $text;
+        private readonly string $text;
 
         /** @param array<int, int> $path */
         public function __construct(ViolationCode $code, int $field, array $path, int $offset, string $text) {}
+
+        public function code(): ViolationCode {}
+
+        /** The number of the field the violation is about, 0 when it is about none. */
+        public function field(): int {}
+
+        /** @return array<int, int> the field numbers that open the levels under the root */
+        public function path(): array {}
+
+        /** The position in the message where the check failed. */
+        public function offset(): int {}
+
+        /** As the server words it, such as "unknown field 14 at path 3.1, offset 120". */
+        public function text(): string {}
     }
 }
 
@@ -2092,11 +2328,9 @@ namespace RatchetRelay\Exception {
     /** The server refused a request. */
     final class ServerException extends RatchetException
     {
-        /** The code the server sent, ErrorCode::Unknown for one this extension does not know. */
-        public readonly ErrorCode $errorCode;
+        private readonly ErrorCode $errorCode;
 
-        /** The number the server sent, also for ErrorCode::Unknown. */
-        public readonly int $rawCode;
+        private readonly int $rawCode;
 
         public function __construct(string $message, ErrorCode $errorCode, int $rawCode) {}
 
@@ -2105,6 +2339,12 @@ namespace RatchetRelay\Exception {
          * NotCaughtUp, MemberIsLeader, Forming and Founded.
          */
         public function isRetryable(): bool {}
+
+        /** The code the server sent, ErrorCode::Unknown for one this extension does not know. */
+        public function errorCode(): ErrorCode {}
+
+        /** The number the server sent, also for ErrorCode::Unknown. */
+        public function rawCode(): int {}
     }
 
     /**
@@ -2114,14 +2354,11 @@ namespace RatchetRelay\Exception {
      */
     final class RejectedException extends RatchetException
     {
-        /** The extension that refused the message, such as "rr_protobuf". */
-        public readonly string $extension;
+        private readonly string $extension;
 
-        /** The code of the extension, 1 or more. What it means depends on the extension. */
-        public readonly int $extensionCode;
+        private readonly int $extensionCode;
 
-        /** The reason the extension gave, possibly empty. It never holds values of the message. */
-        public readonly string $text;
+        private readonly string $text;
 
         public function __construct(
             string $message,
@@ -2131,6 +2368,15 @@ namespace RatchetRelay\Exception {
         ) {}
 
         public function isRetryable(): bool {}
+
+        /** The extension that refused the message, such as "rr_protobuf". */
+        public function extension(): string {}
+
+        /** The code of the extension, 1 or more. What it means depends on the extension. */
+        public function extensionCode(): int {}
+
+        /** The reason the extension gave, possibly empty. It never holds values of the message. */
+        public function text(): string {}
     }
 
     /**
@@ -2148,12 +2394,16 @@ namespace RatchetRelay\Exception {
      */
     final class CreatedButNotReadException extends RatchetException
     {
-        public readonly string $topicName;
-        public readonly int $topicId;
+        private readonly string $topicName;
+        private readonly int $topicId;
 
         public function __construct(string $message, string $topicName, int $topicId) {}
 
         public function isRetryable(): bool {}
+
+        public function topicName(): string {}
+
+        public function topicId(): int {}
     }
 
     /**
@@ -2172,16 +2422,18 @@ namespace RatchetRelay\Exception {
      */
     final class FoundingIncompleteException extends RatchetException
     {
-        /**
-         * The nodes that saved the member list.
-         *
-         * @var array<int, \RatchetRelay\NodeAddress>
-         */
-        public readonly array $committedNodes;
+        private readonly array $committedNodes;
 
         public function __construct(string $message, array $committedNodes) {}
 
         public function isRetryable(): bool {}
+
+        /**
+         * The nodes that saved the member list.
+         *
+         * @return array<int, \RatchetRelay\NodeAddress>
+         */
+        public function committedNodes(): array {}
     }
 
     /**
@@ -2190,14 +2442,18 @@ namespace RatchetRelay\Exception {
      */
     final class LeaderTransferFailedException extends RatchetException
     {
-        public readonly string $group;
+        private readonly string $group;
 
-        /** The node that leads now, null when no leader is known. It may change again. */
-        public readonly ?\RatchetRelay\Cluster\NodeInfo $leader;
+        private readonly ?\RatchetRelay\Cluster\NodeInfo $leader;
 
         public function __construct(string $message, string $group, ?\RatchetRelay\Cluster\NodeInfo $leader) {}
 
         public function isRetryable(): bool {}
+
+        public function group(): string {}
+
+        /** The node that leads now, null when no leader is known. It may change again. */
+        public function leader(): ?\RatchetRelay\Cluster\NodeInfo {}
     }
 
     /**
@@ -2207,11 +2463,13 @@ namespace RatchetRelay\Exception {
      */
     final class NodeHoldsMemberListException extends RatchetException
     {
-        public readonly \RatchetRelay\NodeAddress $node;
+        private readonly \RatchetRelay\NodeAddress $node;
 
         public function __construct(string $message, \RatchetRelay\NodeAddress $node) {}
 
         public function isRetryable(): bool {}
+
+        public function node(): \RatchetRelay\NodeAddress {}
     }
 
     /**
@@ -2221,21 +2479,29 @@ namespace RatchetRelay\Exception {
      */
     final class ExtensionCommandException extends RatchetException
     {
-        /** The extension, such as "rr_protobuf". */
-        public readonly string $extension;
+        private readonly string $extension;
 
-        /** The op, such as "register". */
-        public readonly string $op;
+        private readonly string $op;
 
-        /** The code of the extension: for rr_protobuf, a ProtobufSchemasInterface::CODE_ value. */
-        public readonly int $commandCode;
+        private readonly int $commandCode;
 
-        /** The reason the extension gave, which may be empty. */
-        public readonly string $text;
+        private readonly string $text;
 
         public function __construct(string $message, string $extension, string $op, int $commandCode, string $text) {}
 
         public function isRetryable(): bool {}
+
+        /** The extension, such as "rr_protobuf". */
+        public function extension(): string {}
+
+        /** The op, such as "register". */
+        public function op(): string {}
+
+        /** The code of the extension: for rr_protobuf, a ProtobufSchemasInterface::CODE_ value. */
+        public function commandCode(): int {}
+
+        /** The reason the extension gave, which may be empty. */
+        public function text(): string {}
     }
 
     /**
@@ -2244,29 +2510,39 @@ namespace RatchetRelay\Exception {
      */
     final class SchemaCompileException extends RatchetException
     {
-        /** The name of the file the error is in, null when it is in none. */
-        public readonly ?string $sourceFile;
+        private readonly ?string $sourceFile;
 
-        /** The line in the file, from 1, or 0 when the error has no position. */
-        public readonly int $sourceLine;
+        private readonly int $sourceLine;
 
-        /** The column in the line, from 1, or 0 when the error has no position. */
-        public readonly int $sourceColumn;
+        private readonly int $sourceColumn;
 
-        /** The name or the text the error is about, which may be empty. */
-        public readonly string $subject;
+        private readonly string $subject;
 
-        /** What is wrong, in fixed words. */
-        public readonly string $reason;
+        private readonly string $reason;
 
         public function __construct(string $message, ?string $sourceFile, int $sourceLine, int $sourceColumn, string $subject, string $reason) {}
 
         public function isRetryable(): bool {}
+
+        /** The name of the file the error is in, null when it is in none. */
+        public function sourceFile(): ?string {}
+
+        /** The line in the file, from 1, or 0 when the error has no position. */
+        public function sourceLine(): int {}
+
+        /** The column in the line, from 1, or 0 when the error has no position. */
+        public function sourceColumn(): int {}
+
+        /** The name or the text the error is about, which may be empty. */
+        public function subject(): string {}
+
+        /** What is wrong, in fixed words. */
+        public function reason(): string {}
     }
 
     /**
      * The code of an error the server sent. A code this extension does not know is Unknown:
-     * ServerException::$rawCode keeps its number.
+     * ServerException::rawCode() keeps its number.
      */
     enum ErrorCode
     {

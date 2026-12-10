@@ -399,3 +399,33 @@ void ratchet_throw_status(rrc_status_t rc, int server_error, const rrc_rejection
 			return;
 	}
 }
+
+/* The accessors: one method per property */
+
+RATCHET_ACCESSOR(RatchetRelay_Exception_ServerException, errorCode, "errorCode")
+RATCHET_ACCESSOR(RatchetRelay_Exception_ServerException, rawCode, "rawCode")
+
+RATCHET_ACCESSOR(RatchetRelay_Exception_RejectedException, extension, "extension")
+RATCHET_ACCESSOR(RatchetRelay_Exception_RejectedException, extensionCode, "extensionCode")
+RATCHET_ACCESSOR(RatchetRelay_Exception_RejectedException, text, "text")
+
+RATCHET_ACCESSOR(RatchetRelay_Exception_CreatedButNotReadException, topicName, "topicName")
+RATCHET_ACCESSOR(RatchetRelay_Exception_CreatedButNotReadException, topicId, "topicId")
+
+RATCHET_ACCESSOR(RatchetRelay_Exception_FoundingIncompleteException, committedNodes, "committedNodes")
+
+RATCHET_ACCESSOR(RatchetRelay_Exception_LeaderTransferFailedException, group, "group")
+RATCHET_ACCESSOR(RatchetRelay_Exception_LeaderTransferFailedException, leader, "leader")
+
+RATCHET_ACCESSOR(RatchetRelay_Exception_NodeHoldsMemberListException, node, "node")
+
+RATCHET_ACCESSOR(RatchetRelay_Exception_ExtensionCommandException, extension, "extension")
+RATCHET_ACCESSOR(RatchetRelay_Exception_ExtensionCommandException, op, "op")
+RATCHET_ACCESSOR(RatchetRelay_Exception_ExtensionCommandException, commandCode, "commandCode")
+RATCHET_ACCESSOR(RatchetRelay_Exception_ExtensionCommandException, text, "text")
+
+RATCHET_ACCESSOR(RatchetRelay_Exception_SchemaCompileException, sourceFile, "sourceFile")
+RATCHET_ACCESSOR(RatchetRelay_Exception_SchemaCompileException, sourceLine, "sourceLine")
+RATCHET_ACCESSOR(RatchetRelay_Exception_SchemaCompileException, sourceColumn, "sourceColumn")
+RATCHET_ACCESSOR(RatchetRelay_Exception_SchemaCompileException, subject, "subject")
+RATCHET_ACCESSOR(RatchetRelay_Exception_SchemaCompileException, reason, "reason")

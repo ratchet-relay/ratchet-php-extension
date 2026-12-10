@@ -28,7 +28,7 @@ try {
     $extensions->call('rr_protobuf', 'list', getenv('RATCHET_TEST_TOPIC'));
     echo "no error\n";
 } catch (RatchetRelay\Exception\ServerException $e) {
-    echo $e->errorCode->name, "\n";
+    echo $e->errorCode()->name, "\n";
 }
 ?>
 --EXPECT--

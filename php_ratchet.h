@@ -57,8 +57,8 @@ extern zend_class_entry *ratchet_ce_topic_info;
 extern zend_class_entry *ratchet_ce_topic_change;
 extern zend_class_entry *ratchet_ce_extension_change;
 extern zend_class_entry *ratchet_ce_topic_setting;
-extern zend_class_entry *ratchet_ce_alter_impact;
-extern zend_class_entry *ratchet_ce_drop_impact;
+extern zend_class_entry *ratchet_ce_update_impact;
+extern zend_class_entry *ratchet_ce_delete_impact;
 extern zend_class_entry *ratchet_ce_extension_impact;
 extern zend_class_entry *ratchet_ce_sampled_message;
 extern zend_class_entry *ratchet_ce_acls;
@@ -178,6 +178,16 @@ void ratchet_client_options(zend_object *client, const rrc_conn_t *conn, rrc_opt
  * them. The types of the properties check the arguments.
  */
 void ratchet_value_construct(INTERNAL_FUNCTION_PARAMETERS);
+
+/* The body of an accessor: returns the private property of that name. It takes no argument. */
+void ratchet_property_read(INTERNAL_FUNCTION_PARAMETERS, const char *name, size_t len);
+
+/* An accessor method: the properties are private, a program reads a value through its method. */
+#define RATCHET_ACCESSOR(cls, method, property)                                              \
+	ZEND_METHOD(cls, method)                                                                 \
+	{                                                                                        \
+		ratchet_property_read(INTERNAL_FUNCTION_PARAM_PASSTHRU, ZEND_STRL(property));        \
+	}
 
 /* Make a ServerLimits object from what the server sent. */
 void ratchet_server_limits_new(zval *rv, const rrc_server_info_t *info);
