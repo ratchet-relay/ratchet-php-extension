@@ -1181,6 +1181,12 @@ namespace RatchetRelay\Cluster {
      * and is never sent twice. After the leader accepted it, the call waits until the node list
      * shows the result, and throws ChangePendingException when that takes longer than the timeout:
      * the change may still finish.
+     *
+     * The wait reads from the leader, which this client stays connected to: a read on this client
+     * after the call shows the change. Another node takes the change a moment later, so a read
+     * that another node answers, on another client or on this one after it connected again, can
+     * still show the old state for a moment. Code that acts on a change reads on the client that
+     * made it, or reads again until it sees the change.
      */
     interface NodesInterface
     {
@@ -1439,6 +1445,9 @@ namespace RatchetRelay\Cluster {
          * is over. The group takes no publish during the transfer, at most one election timeout.
          * A target that leads already is no error.
          *
+         * The wait reads from the node that led the group before, which this client stays
+         * connected to. Another node can still name the old leader for a moment.
+         *
          * @param string $group the name of the group: "cluster", "default" or another
          * @param NodeAddress|null $to the voter that takes over, or null for the one the leader picks
          * @param int $timeoutMs how long to wait for the transfer to end
@@ -1562,6 +1571,10 @@ namespace RatchetRelay\Cluster {
      * A change is sent to the leader and is never sent twice. After the leader accepted it, the
      * call waits until the settings it reads back show the value, and throws
      * ChangePendingException when that takes longer than the timeout.
+     *
+     * The wait reads from the leader, which this client stays connected to: a read on this client
+     * after the call shows the value. Another node takes it a moment later, so a read that
+     * another node answers can still show the old value for a moment.
      */
     interface SettingsInterface
     {
