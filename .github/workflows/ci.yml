@@ -238,10 +238,66 @@ jobs:
       - name: Validate composer.json
         run: composer validate --strict --no-interaction
 
+  pie:
+    name: pie install (${{ matrix.name }})
+    needs: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: php:8.5-cli-trixie
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: default
+            option: ""
+            protobuf: "0"
+          - name: with protobuf
+            option: --enable-ratchet-protobuf
+            protobuf: "1"
+    env:
+      # A fixed release of PIE and the checksum of its pie.phar: raise both together.
+      PIE_VERSION: 1.6.2
+      PIE_SHA256: 30e4dd8f597fb72599f3ca6129e908f3d8f53095e23f2fb5a2152bb69ace9231
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ratchet-server
+
+      - name: Unpack ratchet-server
+        run: |
+          tar -xf ratchet-server.tar
+          test -f ratchet-server/build/src/client/librr_client.so
+          test -f ratchet-server/build/src/extension/rr_protobuf/librr_protobuf.so
+
+      - name: Download PIE
+        run: |
+          curl -fsSL -o pie.phar "https://github.com/php/pie/releases/download/$PIE_VERSION/pie.phar"
+          echo "$PIE_SHA256  pie.phar" | sha256sum -c -
+
+      - name: Install the extension from this commit with PIE
+        # The files of this commit without .git, as a path repository: PIE then builds this
+        # commit as dev-main, not what Packagist lists for main.
+        run: |
+          mkdir "$RUNNER_TEMP/package"
+          tar -C source --exclude=.git -cf - . | tar -C "$RUNNER_TEMP/package" -xf -
+          php pie.phar repository:add path "$RUNNER_TEMP/package"
+          php pie.phar install --no-interaction 'ratchetrelay/ratchet-client:*@dev' \
+            --with-ratchet="$GITHUB_WORKSPACE/ratchet-server" ${{ matrix.option }}
+
+      - name: Check that PHP loads the extension
+        run: |
+          php -m | grep -x ratchet
+          php -r 'exit(class_exists("RatchetRelay\\Client") ? 0 : 1);'
+          php -r 'exit((int) class_exists("RatchetRelay\\Extension\\Protobuf\\CompiledSchema") === (int) $argv[1] ? 0 : 1);' "${{ matrix.protobuf }}"
+
   result:
     name: CI result
     if: always()
-    needs: [server, test, stub, composer]
+    needs: [server, test, stub, composer, pie]
     runs-on: ubuntu-latest
     steps:
       - name: Fail when a job failed, was canceled or was skipped
