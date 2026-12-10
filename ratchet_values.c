@@ -12,7 +12,7 @@
 #include "ext/random/php_random.h"
 #include "php_ratchet.h"
 
-/* The tag hashed before the parts of MessageId::from(): version 1 of the algorithm. */
+/* The tag hashed before the parts of MessageId::fromParts(): version 1 of the algorithm. */
 #define RATCHET_ID_TAG "ratchet.message-id.v1"
 
 /* TlsConfig */
@@ -267,6 +267,20 @@ bool ratchet_tls_files(zval *tls, zend_string **cert, zend_string **key, zend_st
 	return true;
 }
 
+void ratchet_property_read(INTERNAL_FUNCTION_PARAMETERS, const char *name, size_t len)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+
+	zval rv;
+	zval *zv = zend_read_property(Z_OBJCE_P(ZEND_THIS), Z_OBJ_P(ZEND_THIS), name, len, 0, &rv);
+
+	if (EG(exception)) {
+		RETURN_THROWS();
+	}
+
+	RETURN_COPY_DEREF(zv);
+}
+
 void ratchet_value_construct(INTERNAL_FUNCTION_PARAMETERS)
 {
 	zval *args = NULL;
@@ -450,7 +464,7 @@ ZEND_METHOD(RatchetRelay_Messaging_MessageId, random)
 	ratchet_message_id_new(return_value, bytes);
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_MessageId, from)
+ZEND_METHOD(RatchetRelay_Messaging_MessageId, fromParts)
 {
 	zval *args;
 	uint32_t argc;
@@ -627,3 +641,35 @@ ZEND_METHOD(RatchetRelay_Extension_Protobuf_MessageViolation, __construct)
 {
 	ratchet_value_construct(INTERNAL_FUNCTION_PARAM_PASSTHRU);
 }
+
+/* The accessors: one method per property */
+
+RATCHET_ACCESSOR(RatchetRelay_TlsConfig, certFile, "certFile")
+RATCHET_ACCESSOR(RatchetRelay_TlsConfig, keyFile, "keyFile")
+RATCHET_ACCESSOR(RatchetRelay_TlsConfig, caFile, "caFile")
+
+RATCHET_ACCESSOR(RatchetRelay_NodeAddress, host, "host")
+RATCHET_ACCESSOR(RatchetRelay_NodeAddress, port, "port")
+
+RATCHET_ACCESSOR(RatchetRelay_ServerLimits, maxMessageBytes, "maxMessageBytes")
+RATCHET_ACCESSOR(RatchetRelay_ServerLimits, maxFrameBytes, "maxFrameBytes")
+RATCHET_ACCESSOR(RatchetRelay_ServerLimits, transactionMaxBytes, "transactionMaxBytes")
+RATCHET_ACCESSOR(RatchetRelay_ServerLimits, transactionMaxMessages, "transactionMaxMessages")
+RATCHET_ACCESSOR(RatchetRelay_ServerLimits, transactionTimeoutMs, "transactionTimeoutMs")
+
+RATCHET_ACCESSOR(RatchetRelay_Messaging_Message, id, "id")
+RATCHET_ACCESSOR(RatchetRelay_Messaging_Message, value, "value")
+
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_SchemaVersion, version, "version")
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_SchemaVersion, state, "state")
+
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_ProtobufSchema, version, "version")
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_ProtobufSchema, state, "state")
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_ProtobufSchema, rootMessage, "rootMessage")
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_ProtobufSchema, files, "files")
+
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_MessageViolation, code, "code")
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_MessageViolation, field, "field")
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_MessageViolation, path, "path")
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_MessageViolation, offset, "offset")
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_MessageViolation, text, "text")

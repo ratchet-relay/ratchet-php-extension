@@ -9,36 +9,36 @@ use RatchetRelay\Cluster\{ClusterFounder, ClusterHealth, ClusterInterface, Clust
 use RatchetRelay\Exception\{ChangePendingException, FoundingIncompleteException, LeaderTransferFailedException, NodeHoldsMemberListException, RatchetException};
 
 $d = ClusterSettings::defaults();
-var_dump($d->maxFrameBytes, $d->maxInflightAppends, $d->minVoters, $d->maxGroups);
+var_dump($d->maxFrameBytes(), $d->maxInflightAppends(), $d->minVoters(), $d->maxGroups());
 var_dump(new ClusterSettings() == $d);
 $s = new ClusterSettings(maxFrameBytes: 65536, maxInflightAppends: 1024, minVoters: 5, maxGroups: 1);
-var_dump($s->maxFrameBytes, $s->maxInflightAppends, $s->minVoters, $s->maxGroups);
-var_dump((new ClusterSettings(minVoters: 2))->maxGroups === $d->maxGroups);
+var_dump($s->maxFrameBytes(), $s->maxInflightAppends(), $s->minVoters(), $s->maxGroups());
+var_dump((new ClusterSettings(minVoters: 2))->maxGroups() === $d->maxGroups());
 
 /* Every result value can be made by hand. */
 $ok = new NodeHealth(HealthState::Ok, [], 0);
 $bad = new NodeHealth(HealthState::Degraded, [HealthReason::ExtensionMissing, HealthReason::ApplyStopped], 4);
-var_dump($bad->state, $bad->reasons, $bad->unknownReasonBits);
+var_dump($bad->state(), $bad->reasons(), $bad->unknownReasonBits());
 $a = new NodeInfo(11, new NodeAddress('rr1.example.org', 7443), true, false, true, $ok, 0);
 $b = new NodeInfo(12, NodeAddress::parse('[::1]:7443'), false, true, false, $bad, null);
-var_dump($a->id, (string) $a->address, $a->voting, $a->readOnly, $a->answeringNode, $a->health === $ok, $a->healthReportAgeMs);
-var_dump((string) $b->address, $b->healthReportAgeMs);
+var_dump($a->id(), (string) $a->address(), $a->isVoting(), $a->isReadOnly(), $a->isAnsweringNode(), $a->health() === $ok, $a->healthReportAgeMs());
+var_dump((string) $b->address(), $b->healthReportAgeMs());
 $health = new ClusterHealth(HealthState::Degraded, [$a, $b]);
-var_dump($health->worstState, count($health->nodes));
+var_dump($health->worstState(), count($health->nodes()));
 $group = new DataGroupInfo('default', $a, [$a, $b], [$a], [$b], 3, 1024, null, ['fast'], false, true, false, true, false);
-var_dump($group->name, $group->leader === $a, count($group->members), count($group->voters), count($group->learners));
-var_dump($group->topicCount, $group->txlogBytes, $group->zoneFilter, $group->tagFilters);
-var_dump($group->clusterGroup, $group->defaultGroup, $group->degraded, $group->hostedByAnsweringNode, $group->leaderTransferRunning);
-var_dump((new SettingResult(true))->restartRequired);
+var_dump($group->name(), $group->leader() === $a, count($group->members()), count($group->voters()), count($group->learners()));
+var_dump($group->topicCount(), $group->txlogBytes(), $group->zoneFilter(), $group->tagFilters());
+var_dump($group->isClusterGroup(), $group->isDefaultGroup(), $group->isDegraded(), $group->isHostedByAnsweringNode(), $group->isLeaderTransferRunning());
+var_dump((new SettingResult(true))->isRestartRequired());
 var_dump(array_map(fn($c) => $c->name, WaitFor::cases()), array_map(fn($c) => $c->name, HealthState::cases()));
 
 /* The exceptions. */
-$e = new FoundingIncompleteException('two saved', [$a->address]);
-var_dump($e instanceof RatchetException, $e->getMessage(), (string) $e->committedNodes[0], $e->isRetryable());
+$e = new FoundingIncompleteException('two saved', [$a->address()]);
+var_dump($e instanceof RatchetException, $e->getMessage(), (string) $e->committedNodes()[0], $e->isRetryable());
 $e = new LeaderTransferFailedException('lost', 'default', $b);
-var_dump($e->group, $e->leader === $b, $e->isRetryable(), (new LeaderTransferFailedException('lost', 'default', null))->leader);
-$e = new NodeHoldsMemberListException('holds', $b->address);
-var_dump((string) $e->node, $e->isRetryable());
+var_dump($e->group(), $e->leader() === $b, $e->isRetryable(), (new LeaderTransferFailedException('lost', 'default', null))->leader());
+$e = new NodeHoldsMemberListException('holds', $b->address());
+var_dump((string) $e->node(), $e->isRetryable());
 var_dump((new ChangePendingException('late'))->isRetryable());
 
 $tls = new TlsConfig('client.pem', 'client.key', 'ca.pem');
@@ -85,7 +85,7 @@ final class FakeNodes implements NodesInterface
 {
     public function __construct(private array $nodes) {}
     public function list(): array { return $this->nodes; }
-    public function health(?NodeAddress $node = null): NodeHealth { return $this->nodes[0]->health; }
+    public function health(?NodeAddress $node = null): NodeHealth { return $this->nodes[0]->health(); }
     public function add(NodeAddress $node, WaitFor $waitFor = WaitFor::Member, int $timeoutMs = 60000): NodeInfo { throw new LogicException('not faked'); }
     public function addReadOnly(NodeAddress $node, int $timeoutMs = 60000): NodeInfo { throw new LogicException('not faked'); }
     public function promote(NodeAddress $node, int $timeoutMs = 60000): NodeInfo { throw new LogicException('not faked'); }
@@ -99,23 +99,19 @@ final class FakeCluster implements ClusterInterface
     public function groups(): DataGroupsInterface { throw new LogicException('not faked'); }
     public function settings(): SettingsInterface { throw new LogicException('not faked'); }
     public function health(): ClusterHealth { return $this->health; }
-    public function listNodes(): array { return $this->nodes->list(); }
-    public function nodeHealth(NodeAddress $node): NodeHealth { return $this->nodes->health($node); }
-    public function listGroups(): array { throw new LogicException('not faked'); }
-    public function getSettings(): ClusterSettings { throw new LogicException('not faked'); }
 }
 
 function voters_that_are_not_ok(ClusterInterface $cluster): array
 {
     return array_map(
-        fn(NodeInfo $n) => (string) $n->address,
-        array_filter($cluster->nodes()->list(), fn(NodeInfo $n) => $n->voting && $n->health->state !== HealthState::Ok),
+        fn(NodeInfo $n) => (string) $n->address(),
+        array_filter($cluster->nodes()->list(), fn(NodeInfo $n) => $n->isVoting() && $n->health()->state() !== HealthState::Ok),
     );
 }
 
 $c = new NodeInfo(13, new NodeAddress('rr3.example.org', 7443), true, false, false, $bad_health = new NodeHealth(HealthState::Unhealthy, [], 0), 900);
 $fake = new FakeCluster(new FakeNodes([$a, $b, $c]), new ClusterHealth(HealthState::Unhealthy, [$a, $b, $c]));
-var_dump(voters_that_are_not_ok($fake), $fake->health()->worstState);
+var_dump(voters_that_are_not_ok($fake), $fake->health()->worstState());
 var_dump(is_subclass_of(RatchetRelay\Cluster\Cluster::class, ClusterInterface::class), is_subclass_of(RatchetRelay\Cluster\Nodes::class, NodesInterface::class));
 var_dump((new ReflectionMethod(RatchetRelay\ClientInterface::class, 'cluster'))->getReturnType()->getName());
 ?>

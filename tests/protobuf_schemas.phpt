@@ -25,9 +25,9 @@ function attempt(callable $f): void
         ratchet_test_busy($f);
         echo "no error\n";
     } catch (ExtensionCommandException $e) {
-        echo get_class($e), ': ', $e->getMessage(), ' [', $e->extension, ' ', $e->op, ' ', $e->commandCode, ' "', $e->text, '" ', var_export($e->isRetryable(), true), "]\n";
+        echo get_class($e), ': ', $e->getMessage(), ' [', $e->extension(), ' ', $e->op(), ' ', $e->commandCode(), ' "', $e->text(), '" ', var_export($e->isRetryable(), true), "]\n";
     } catch (ServerException $e) {
-        echo get_class($e), ': ', $e->getMessage(), ' ', $e->errorCode->name, "\n";
+        echo get_class($e), ': ', $e->getMessage(), ' ', $e->errorCode()->name, "\n";
     } catch (Throwable $e) {
         echo get_class($e), ': ', $e->getMessage(), "\n";
     }
@@ -35,7 +35,7 @@ function attempt(callable $f): void
 
 function versions(ProtobufSchemasInterface $schemas, string $topic): string
 {
-    return implode(' ', array_map(fn($v) => $v->version . ':' . $v->state->name, ratchet_test_busy(fn() => $schemas->list($topic))));
+    return implode(' ', array_map(fn($v) => $v->version() . ':' . $v->state()->name, ratchet_test_busy(fn() => $schemas->list($topic))));
 }
 
 $client = ratchet_test_client(persistent: false);
@@ -45,10 +45,10 @@ var_dump($schemas instanceof ProtobufSchemas);
 $topic = 'php-protobuf';
 
 if (ratchet_test_busy(fn() => $topics->get($topic)) !== null) {
-    ratchet_test_busy(fn() => $topics->drop($topic));
+    ratchet_test_busy(fn() => $topics->delete($topic));
 }
 
-var_dump(ratchet_test_busy(fn() => $topics->create($topic, new TopicOptions(extensions: ['rr_protobuf'])))->extensions);
+var_dump(ratchet_test_busy(fn() => $topics->create($topic, new TopicOptions(extensions: ['rr_protobuf'])))->extensions());
 
 $v1 = "syntax = \"proto3\";\npackage shop.v1;\nmessage Order { string id = 1; }\n";
 $v2 = "syntax = \"proto3\";\npackage shop.v1;\nimport \"money.proto\";\nmessage Order { string id = 1; Money total = 2; }\n";
@@ -56,7 +56,7 @@ $money = "syntax = \"proto3\";\npackage shop.v1;\nmessage Money { int64 units = 
 $second = ['order.proto' => $v2, 'money.proto' => $money];
 
 /* A topic with no schema. */
-var_dump(ratchet_test_busy(fn() => $schemas->list($topic)), ratchet_test_busy(fn() => $schemas->show($topic)));
+var_dump(ratchet_test_busy(fn() => $schemas->list($topic)), ratchet_test_busy(fn() => $schemas->get($topic)));
 var_dump(ratchet_test_busy(fn() => $schemas->compileAccepted($topic)));
 
 var_dump(ratchet_test_busy(fn() => $schemas->register($topic, 'shop.v1.Order', ['order.proto' => $v1])));
@@ -73,29 +73,29 @@ rmdir($dir);
 
 echo versions($schemas, $topic), "\n";
 
-$newest = ratchet_test_busy(fn() => $schemas->show($topic));
-var_dump($newest->version, $newest->state, $newest->rootMessage, $newest->files === $second);
-$first = ratchet_test_busy(fn() => $schemas->show($topic, 1));
-var_dump($first->version, $first->files === ['order.proto' => $v1]);
-var_dump(ratchet_test_busy(fn() => $schemas->show($topic, 9)));
+$newest = ratchet_test_busy(fn() => $schemas->get($topic));
+var_dump($newest->version(), $newest->state(), $newest->rootMessage(), $newest->files() === $second);
+$first = ratchet_test_busy(fn() => $schemas->get($topic, 1));
+var_dump($first->version(), $first->files() === ['order.proto' => $v1]);
+var_dump(ratchet_test_busy(fn() => $schemas->get($topic, 9)));
 
 /* What the server stores compiles here, and says what the server will accept. */
-$compiled = CompiledSchema::compile($newest->rootMessage, $newest->files);
+$compiled = CompiledSchema::compile($newest->rootMessage(), $newest->files());
 $valid = "\x0a\x02o1\x12\x02\x08\x05";
 $invalid = "\x78\x01";
-var_dump($compiled->validate($valid), $compiled->validate($invalid)->text);
+var_dump($compiled->validate($valid), $compiled->validate($invalid)->text());
 var_dump(ratchet_test_busy(fn() => $client->send($topic, ratchet_test_message($valid))) === PublishResult::Published);
 
 try {
     ratchet_test_busy(fn() => $client->send($topic, ratchet_test_message($invalid)));
     echo "no error\n";
 } catch (RejectedException $e) {
-    var_dump($e->extension, $e->text);
+    var_dump($e->extension(), $e->text());
 }
 
 /* What the topic accepts, read from the server: both versions. */
 $accepted = ratchet_test_busy(fn() => $schemas->compileAccepted($topic));
-var_dump($accepted->versions, $accepted->rootMessage, $accepted->validate($valid), $accepted->validate($invalid)->code->name);
+var_dump($accepted->versions(), $accepted->rootMessage(), $accepted->validate($valid), $accepted->validate($invalid)->code()->name);
 
 /* A version that changes the type of a field is refused, and so is a schema that does not compile. */
 attempt(fn() => $schemas->register($topic, 'shop.v1.Order', ['order.proto' => "syntax = \"proto3\";\npackage shop.v1;\nmessage Order { int32 id = 1; }\n"]));
@@ -109,12 +109,12 @@ attempt(fn() => $schemas->purge($topic, 1));
 ratchet_test_busy(fn() => $schemas->retire($topic, 1));
 attempt(fn() => $schemas->deprecate($topic, 1));
 echo versions($schemas, $topic), "\n";
-var_dump(ratchet_test_busy(fn() => $schemas->show($topic, 1))?->state);
+var_dump(ratchet_test_busy(fn() => $schemas->get($topic, 1))?->state());
 ratchet_test_busy(fn() => $schemas->purge($topic, 1));
-var_dump(ratchet_test_busy(fn() => $schemas->show($topic, 1)));
+var_dump(ratchet_test_busy(fn() => $schemas->get($topic, 1)));
 echo versions($schemas, $topic), "\n";
 attempt(fn() => $schemas->retire($topic, 9));
-var_dump(ratchet_test_busy(fn() => $schemas->compileAccepted($topic))->versions);
+var_dump(ratchet_test_busy(fn() => $schemas->compileAccepted($topic))->versions());
 ratchet_test_busy(fn() => $schemas->retire($topic, 2));
 var_dump(ratchet_test_busy(fn() => $schemas->compileAccepted($topic)));
 attempt(fn() => $schemas->compileAccepted(''));
@@ -125,14 +125,14 @@ attempt(fn() => $schemas->register($topic, '', $second));
 attempt(fn() => $schemas->register($topic, 'shop.v1.Order', []));
 attempt(fn() => $schemas->register($topic, 'shop.v1.Order', ['order.proto' => str_repeat(' ', 300000)]));
 attempt(fn() => $schemas->registerFiles($topic, 'shop.v1.Order', ['/no/such/ratchet/order.proto']));
-attempt(fn() => $schemas->show($topic, 0));
+attempt(fn() => $schemas->get($topic, 0));
 attempt(fn() => $schemas->retire($topic, 4294967296));
 attempt(fn() => $schemas->list(str_repeat('t', 256)));
 
 /* A topic without the extension. */
 attempt(fn() => $schemas->list(getenv('RATCHET_TEST_TOPIC')));
 
-ratchet_test_busy(fn() => $topics->drop($topic));
+ratchet_test_busy(fn() => $topics->delete($topic));
 $client->close();
 attempt(fn() => $schemas->list($topic));
 ?>
@@ -192,7 +192,7 @@ ValueError: RatchetRelay\Extension\Protobuf\ProtobufSchemas::register(): Argumen
 ValueError: RatchetRelay\Extension\Protobuf\ProtobufSchemas::register(): Argument #3 ($files) must have 1 to 32 files
 ValueError: RatchetRelay\Extension\Protobuf\ProtobufSchemas::register(): Argument #3 ($files) must be a bundle within the limits of the extension: 32 files, 262144 bytes in all
 ValueError: RatchetRelay\Extension\Protobuf\ProtobufSchemas::registerFiles(): Argument #3 ($paths) has the file /no/such/ratchet/order.proto, which cannot be read
-ValueError: RatchetRelay\Extension\Protobuf\ProtobufSchemas::show(): Argument #2 ($version) must be from 1 to 4294967295
+ValueError: RatchetRelay\Extension\Protobuf\ProtobufSchemas::get(): Argument #2 ($version) must be from 1 to 4294967295
 ValueError: RatchetRelay\Extension\Protobuf\ProtobufSchemas::retire(): Argument #2 ($version) must be from 1 to 4294967295
 ValueError: RatchetRelay\Extension\Protobuf\ProtobufSchemas::list(): Argument #1 ($topic) must have 1 to 255 bytes
 RatchetRelay\Exception\ServerException: rr_protobuf list on topic php-test: no such extension or op, or it is not enabled on the topic (code 24) ExtUnknownOp

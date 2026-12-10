@@ -1,5 +1,5 @@
 --TEST--
-MessageId::from() gives the ids of the specification
+MessageId::fromParts() gives the ids of the specification
 --EXTENSIONS--
 ratchet
 --FILE--
@@ -21,18 +21,18 @@ $vectors = [
 ];
 
 foreach ($vectors as [$want, $parts]) {
-    $got = (string) MessageId::from(...$parts);
+    $got = (string) MessageId::fromParts(...$parts);
     echo $got === $want ? "ok\n" : "FAIL: $got, not $want\n";
 }
 
 try {
-    MessageId::from();
+    MessageId::fromParts();
 } catch (ArgumentCountError $e) {
     echo get_class($e), "\n";
 }
 
 try {
-    MessageId::from('a', []);
+    MessageId::fromParts('a', []);
 } catch (TypeError $e) {
     echo $e->getMessage(), "\n";
 }
@@ -49,4 +49,4 @@ ok
 ok
 ok
 ArgumentCountError
-RatchetRelay\Messaging\MessageId::from(): Argument #2 must be of type string, array given
+RatchetRelay\Messaging\MessageId::fromParts(): Argument #2 must be of type string, array given

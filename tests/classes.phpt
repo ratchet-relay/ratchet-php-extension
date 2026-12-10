@@ -34,8 +34,7 @@ RatchetRelay\Admin\Acls
 RatchetRelay\Admin\AclsInterface
 RatchetRelay\Admin\Admin
 RatchetRelay\Admin\AdminInterface
-RatchetRelay\Admin\AlterImpact
-RatchetRelay\Admin\DropImpact
+RatchetRelay\Admin\DeleteImpact
 RatchetRelay\Admin\Encryption
 RatchetRelay\Admin\ExtensionChange
 RatchetRelay\Admin\ExtensionImpact
@@ -50,6 +49,7 @@ RatchetRelay\Admin\TopicOptions
 RatchetRelay\Admin\TopicSetting
 RatchetRelay\Admin\Topics
 RatchetRelay\Admin\TopicsInterface
+RatchetRelay\Admin\UpdateImpact
 RatchetRelay\Client
 RatchetRelay\ClientInterface
 RatchetRelay\Cluster\Cluster

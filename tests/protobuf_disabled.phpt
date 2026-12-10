@@ -19,10 +19,10 @@ var_dump((new ReflectionMethod(RatchetRelay\Admin\ExtensionsInterface::class, 'p
 var_dump((new ReflectionMethod(RatchetRelay\Admin\Extensions::class, 'protobuf'))->getReturnType()->getName());
 
 $stored = new ProtobufSchema(1, SchemaState::Active, 's.O', ['o.proto' => 'syntax = "proto3";']);
-var_dump($stored->version, $stored->state, (new SchemaVersion(1, SchemaState::Retired))->state);
-var_dump((new MessageViolation(ViolationCode::Utf8, 1, [], 2, 'text'))->code);
+var_dump($stored->version(), $stored->state(), (new SchemaVersion(1, SchemaState::Retired))->state());
+var_dump((new MessageViolation(ViolationCode::Utf8, 1, [], 2, 'text'))->code());
 var_dump((new ExtensionCommandException('m', 'rr_protobuf', 'register', 4, ''))->isRetryable());
-var_dump((new SchemaCompileException('m', null, 0, 0, '', 'reason'))->reason);
+var_dump((new SchemaCompileException('m', null, 0, 0, '', 'reason'))->reason());
 
 /* A fake of the interface works here too: code that takes it is tested without the library. */
 final class FakeSchemas implements ProtobufSchemasInterface
@@ -30,7 +30,7 @@ final class FakeSchemas implements ProtobufSchemasInterface
     public function register(string $topic, string $rootMessage, array $files): int { return 1; }
     public function registerFiles(string $topic, string $rootMessage, array $paths): int { return 1; }
     public function list(string $topic): array { return [new SchemaVersion(1, SchemaState::Active)]; }
-    public function show(string $topic, ?int $version = null): ?ProtobufSchema { return null; }
+    public function get(string $topic, ?int $version = null): ?ProtobufSchema { return null; }
     public function deprecate(string $topic, int $version): void {}
     public function retire(string $topic, int $version): void {}
     public function purge(string $topic, int $version): void {}

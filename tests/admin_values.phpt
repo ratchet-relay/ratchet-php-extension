@@ -5,43 +5,43 @@ ratchet
 --FILE--
 <?php
 use RatchetRelay\{ClientInterface, ServerLimits};
-use RatchetRelay\Admin\{AclAction, AclChange, AclRule, AclsInterface, AclTable, AdminInterface, AlterImpact, DropImpact, Encryption, ExtensionChange, ExtensionImpact, ExtensionReply, ExtensionsInterface, Retention, SampledMessage, TopicChange, TopicInfo, TopicOptions, TopicSetting, TopicsInterface};
+use RatchetRelay\Admin\{AclAction, AclChange, AclRule, AclsInterface, AclTable, AdminInterface, UpdateImpact, DeleteImpact, Encryption, ExtensionChange, ExtensionImpact, ExtensionReply, ExtensionsInterface, Retention, SampledMessage, TopicChange, TopicInfo, TopicOptions, TopicSetting, TopicsInterface};
 use RatchetRelay\Messaging\{Message, MessageId, PublishResult};
 
 $r = Retention::ofMillis(60000);
-var_dump($r->milliseconds, $r->forever, $r->serverDefault);
+var_dump($r->milliseconds(), $r->isForever(), $r->isServerDefault());
 $r = Retention::forever();
-var_dump($r->milliseconds, $r->forever, $r->serverDefault);
+var_dump($r->milliseconds(), $r->isForever(), $r->isServerDefault());
 $r = Retention::serverDefault();
-var_dump($r->milliseconds, $r->forever, $r->serverDefault);
+var_dump($r->milliseconds(), $r->isForever(), $r->isServerDefault());
 
 $o = new TopicOptions();
-var_dump($o->partitions, $o->maxMessageBytes, $o->segmentBytes, $o->retention, $o->encryption, $o->group, $o->createGroup, $o->extensions);
-$o = new TopicOptions(partitions: 3, retention: Retention::forever(), encryption: Encryption::On, group: 'g1', createGroup: true, extensions: ['x' => 'rr_protobuf']);
-var_dump($o->partitions, $o->retention->forever, $o->encryption, $o->group, $o->createGroup, $o->extensions);
+var_dump($o->partitions(), $o->maxMessageBytes(), $o->segmentBytes(), $o->retention(), $o->encryption(), $o->group(), $o->isNewGroup(), $o->extensions());
+$o = new TopicOptions(partitions: 3, retention: Retention::forever(), encryption: Encryption::On, group: 'g1', newGroup: true, extensions: ['x' => 'rr_protobuf']);
+var_dump($o->partitions(), $o->retention()->isForever(), $o->encryption(), $o->group(), $o->isNewGroup(), $o->extensions());
 
 /* Every result value can be made by hand. */
 $info = new TopicInfo('orders', 7, 'default', 1, 1048576, 1073741824, Retention::forever(), 12, false, 3, 2, ['rr_protobuf']);
-var_dump($info->name, $info->id, $info->settingsVersion, $info->extensionVersion, $info->extensions);
+var_dump($info->name(), $info->id(), $info->settingsVersion(), $info->extensionVersion(), $info->extensions());
 $limits = new ServerLimits(maxMessageBytes: 1, maxFrameBytes: 2, transactionMaxBytes: 3, transactionMaxMessages: 4, transactionTimeoutMs: 5);
-var_dump($limits->transactionTimeoutMs);
-$alter = new AlterImpact(7, 4, [TopicSetting::Retention], [], Retention::forever(), Retention::ofMillis(1000), 1, 1, 2, 2, 0, 0, 0, true);
-var_dump($alter->changed, $alter->newRetention->milliseconds, $alter->measured);
-$drop = new DropImpact(7, 1, 12, 4096, 0, 0, 0, 0, 0, null, 0, true);
-var_dump($drop->messageCount, $drop->droppedGroup);
+var_dump($limits->transactionTimeoutMs());
+$alter = new UpdateImpact(7, 4, [TopicSetting::Retention], [], Retention::forever(), Retention::ofMillis(1000), 1, 1, 2, 2, 0, 0, 0, true);
+var_dump($alter->changed(), $alter->newRetention()->milliseconds(), $alter->isMeasured());
+$drop = new DeleteImpact(7, 1, 12, 4096, 0, 0, 0, 0, 0, null, 0, true);
+var_dump($drop->messageCount(), $drop->deletedGroup());
 $ext = new ExtensionImpact(7, 3, 1, 0, 1);
-var_dump($ext->enabledCount);
-$sample = new SampledMessage(5, new DateTimeImmutable('@1700000000.123456'), MessageId::from('a'), null, 99, 0);
-var_dump($sample->sequence, $sample->commitTime->format('U.u'), $sample->value, $sample->valueSize);
+var_dump($ext->enabledCount());
+$sample = new SampledMessage(5, new DateTimeImmutable('@1700000000.123456'), MessageId::fromParts('a'), null, 99, 0);
+var_dump($sample->sequence(), $sample->commitTime()->format('U.u'), $sample->value(), $sample->valueSize());
 $table = new AclTable(9, [new AclRule('spiffe://example.org/a', 'orders', [AclAction::Publish])]);
-var_dump($table->version, $table->rules[0]->topicPattern, $table->rules[0]->actions);
+var_dump($table->version(), $table->rules()[0]->topicPattern(), $table->rules()[0]->actions());
 $reply = new ExtensionReply(0, '', 'body');
-var_dump($reply->body);
+var_dump($reply->body());
 
 $change = new TopicChange($info, maxMessageBytes: 2048);
-var_dump($change->topic, $change->expectedVersion, $change->retention, $change->maxMessageBytes, $change->segmentBytes);
+var_dump($change->topic(), $change->expectedVersion(), $change->retention(), $change->maxMessageBytes(), $change->segmentBytes());
 $change = new ExtensionChange($info, enable: ['a'], disable: ['b', 'c']);
-var_dump($change->topic, $change->expectedVersion, $change->enable, $change->disable);
+var_dump($change->topic(), $change->expectedVersion(), $change->enable(), $change->disable());
 
 $acl = new AclChange($table);
 var_dump($acl->grant('p', 't', AclAction::Publish) === $acl);
@@ -52,7 +52,7 @@ $bad = [
     fn() => new TopicOptions(maxMessageBytes: 0),
     fn() => new TopicOptions(segmentBytes: -1),
     fn() => new TopicOptions(group: ''),
-    fn() => new TopicOptions(createGroup: true),
+    fn() => new TopicOptions(newGroup: true),
     fn() => new TopicOptions(extensions: ['a', 'a']),
     fn() => new TopicOptions(extensions: ['a', 1]),
     fn() => new TopicOptions(extensions: ['']),
@@ -94,10 +94,10 @@ final class FakeTopics implements TopicsInterface
     public function create(string $name, ?TopicOptions $options = null): TopicInfo { throw new LogicException('not faked'); }
     public function get(string $name): ?TopicInfo { return $this->topics[$name] ?? null; }
     public function list(?string $pattern = null): array { return array_values($this->topics); }
-    public function alter(TopicChange $change): AlterImpact { throw new LogicException('not faked'); }
-    public function previewAlter(TopicChange $change): AlterImpact { throw new LogicException('not faked'); }
-    public function drop(string $name): DropImpact { throw new LogicException('not faked'); }
-    public function previewDrop(string $name): DropImpact { throw new LogicException('not faked'); }
+    public function update(TopicChange $change): UpdateImpact { throw new LogicException('not faked'); }
+    public function previewUpdate(TopicChange $change): UpdateImpact { throw new LogicException('not faked'); }
+    public function delete(string $name): DeleteImpact { throw new LogicException('not faked'); }
+    public function previewDelete(string $name): DeleteImpact { throw new LogicException('not faked'); }
     public function changeExtensions(ExtensionChange $change): ExtensionImpact { throw new LogicException('not faked'); }
     public function previewExtensions(ExtensionChange $change): ExtensionImpact { throw new LogicException('not faked'); }
     public function sample(string $name, ?int $budgetBytes = null): ?SampledMessage { return null; }
@@ -115,7 +115,7 @@ final class FakeClient implements ClientInterface
 {
     public array $sent = [];
     public function __construct(private AdminInterface $admin, private ServerLimits $limits) {}
-    public function send(string $topic, Message $message): PublishResult { $this->sent[] = [$topic, $message->value]; return PublishResult::Published; }
+    public function send(string $topic, Message $message): PublishResult { $this->sent[] = [$topic, $message->value()]; return PublishResult::Published; }
     public function serverLimits(): ServerLimits { return $this->limits; }
     public function admin(): AdminInterface { return $this->admin; }
     public function cluster(): RatchetRelay\Cluster\ClusterInterface { throw new LogicException('not faked'); }
@@ -215,7 +215,7 @@ ValueError: RatchetRelay\Admin\TopicOptions::__construct(): Argument #1 ($partit
 ValueError: RatchetRelay\Admin\TopicOptions::__construct(): Argument #2 ($maxMessageBytes) must be 1 or more
 ValueError: RatchetRelay\Admin\TopicOptions::__construct(): Argument #3 ($segmentBytes) must be 1 or more
 ValueError: RatchetRelay\Admin\TopicOptions::__construct(): Argument #6 ($group) must have 1 to 255 bytes
-ValueError: RatchetRelay\Admin\TopicOptions::__construct(): Argument #7 ($createGroup) must be false without a group name
+ValueError: RatchetRelay\Admin\TopicOptions::__construct(): Argument #7 ($newGroup) must be false without a group name
 ValueError: RatchetRelay\Admin\TopicOptions::__construct(): Argument #8 ($extensions) names "a" twice
 TypeError: RatchetRelay\Admin\TopicOptions::__construct(): Argument #8 ($extensions) must hold only strings, int found
 ValueError: RatchetRelay\Admin\TopicOptions::__construct(): Argument #8 ($extensions) must hold extension names of 1 to 63 bytes

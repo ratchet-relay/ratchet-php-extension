@@ -31,7 +31,7 @@ $money = "syntax = \"proto3\";\npackage shop.v1;\nmessage Money { int64 units = 
 $files = ['order.proto' => $order, 'money.proto' => $money];
 
 $schema = CompiledSchema::compile('shop.v1.Order', $files);
-var_dump($schema->rootMessage);
+var_dump($schema->rootMessage());
 
 /* id "o1", one line (sku "ab", count 3), total 5 EUR, status paid, card "c". */
 $valid = "\x0a\x02o1" . "\x12\x06\x0a\x02ab\x10\x03" . "\x1a\x07\x08\x05\x12\x03EUR" . "\x20\x01" . "\x2a\x01c";
@@ -50,7 +50,7 @@ $bad = [
 
 foreach ($bad as $what => $message) {
     $v = $schema->validate($message);
-    echo $what, ': ', $v->code->name, ' field ', $v->field, ' path [', implode('.', $v->path), '] offset ', $v->offset, ' "', $v->text, "\"\n";
+    echo $what, ': ', $v->code()->name, ' field ', $v->field(), ' path [', implode('.', $v->path()), '] offset ', $v->offset(), ' "', $v->text(), "\"\n";
 }
 
 /* The same from files on disk, named by their base name. */
@@ -59,7 +59,7 @@ mkdir($dir);
 file_put_contents("$dir/order.proto", $order);
 file_put_contents("$dir/money.proto", $money);
 $disk = CompiledSchema::compileFiles('shop.v1.Order', ["$dir/order.proto", "$dir/money.proto"]);
-var_dump($disk->validate($valid), $disk->validate("\x78\x01")->code);
+var_dump($disk->validate($valid), $disk->validate("\x78\x01")->code());
 
 function attempt(callable $f): void
 {
@@ -67,7 +67,7 @@ function attempt(callable $f): void
         $f();
         echo "no error\n";
     } catch (SchemaCompileException $e) {
-        echo get_class($e), ': ', $e->getMessage(), ' [', var_export($e->sourceFile, true), ' ', $e->sourceLine, ':', $e->sourceColumn, ' ', var_export($e->subject, true), ' ', var_export($e->reason, true), '] ', var_export($e->isRetryable(), true), "\n";
+        echo get_class($e), ': ', $e->getMessage(), ' [', var_export($e->sourceFile(), true), ' ', $e->sourceLine(), ':', $e->sourceColumn(), ' ', var_export($e->subject(), true), ' ', var_export($e->reason(), true), '] ', var_export($e->isRetryable(), true), "\n";
     } catch (Throwable $e) {
         echo get_class($e), ': ', str_replace($GLOBALS['dir'], 'DIR', $e->getMessage()), "\n";
     }
@@ -99,11 +99,11 @@ rmdir($dir);
 
 /* Every result value can be made by hand. */
 $version = new SchemaVersion(2, SchemaState::Deprecated);
-var_dump($version->version, $version->state);
+var_dump($version->version(), $version->state());
 $stored = new ProtobufSchema(2, SchemaState::Active, 'shop.v1.Order', $files);
-var_dump($stored->version, $stored->state, $stored->rootMessage, array_keys($stored->files));
+var_dump($stored->version(), $stored->state(), $stored->rootMessage(), array_keys($stored->files()));
 $violation = new MessageViolation(ViolationCode::Range, 3, [1, 2], 40, 'text');
-var_dump($violation->code, $violation->field, $violation->path, $violation->offset, $violation->text);
+var_dump($violation->code(), $violation->field(), $violation->path(), $violation->offset(), $violation->text());
 var_dump(array_map(fn($c) => $c->name, SchemaState::cases()), count(ViolationCode::cases()));
 var_dump(ProtobufSchemasInterface::CODE_BAD_REQUEST, ProtobufSchemasInterface::CODE_NO_VERSION, ProtobufSchemasInterface::CODE_REFUSED, ProtobufSchemasInterface::CODE_CONFLICT, ProtobufSchemasInterface::CODE_LIMIT, ProtobufSchemasInterface::CODE_INTERNAL, ProtobufSchemasInterface::CODE_NOT_LEADER);
 
@@ -114,13 +114,13 @@ $two = new ProtobufSchema(2, SchemaState::Active, 's.O', $proto('string id = 1; 
 $three = new ProtobufSchema(3, SchemaState::Retired, 's.O', $proto('string id = 1; int32 n = 2; bool b = 3;'));
 $purged = new ProtobufSchema(4, SchemaState::Retired, '', []);
 $merged = CompiledSchema::compileVersions([$two, $purged, $one, $three]);
-var_dump($merged->rootMessage, $merged->versions, $schema->versions);
-var_dump($merged->validate("\x0a\x01a"), $merged->validate("\x10\x05"), $merged->validate("\x18\x01")->text);
-var_dump(CompiledSchema::compileVersions([$one])->validate("\x10\x05")->text);
+var_dump($merged->rootMessage(), $merged->versions(), $schema->versions());
+var_dump($merged->validate("\x0a\x01a"), $merged->validate("\x10\x05"), $merged->validate("\x18\x01")->text());
+var_dump(CompiledSchema::compileVersions([$one])->validate("\x10\x05")->text());
 
 /* A new version is checked against the ones before it, as when it is registered. */
 $next = fn(string $body) => [$one, $two, new ProtobufSchema(3, SchemaState::Active, 's.O', $proto($body))];
-attempt(fn() => print(implode(',', CompiledSchema::compileVersions($next('string id = 1; int32 n = 2; bool b = 3;'))->versions) . "\n"));
+attempt(fn() => print(implode(',', CompiledSchema::compileVersions($next('string id = 1; int32 n = 2; bool b = 3;'))->versions()) . "\n"));
 attempt(fn() => CompiledSchema::compileVersions($next('int32 id = 1; int32 n = 2;')));
 attempt(fn() => CompiledSchema::compileVersions($next('string id = 1;')));
 attempt(fn() => CompiledSchema::compileVersions($next('repeated string id = 1; int32 n = 2;')));
@@ -133,12 +133,12 @@ attempt(fn() => CompiledSchema::compileVersions(array_map(fn($i) => new Protobuf
 
 /* The exceptions. */
 $e = new ExtensionCommandException('refused', 'rr_protobuf', 'register', ProtobufSchemasInterface::CODE_REFUSED, 'why');
-var_dump($e instanceof RatchetException, $e->getMessage(), $e->extension, $e->op, $e->commandCode, $e->text, $e->isRetryable());
+var_dump($e instanceof RatchetException, $e->getMessage(), $e->extension(), $e->op(), $e->commandCode(), $e->text(), $e->isRetryable());
 var_dump((new ExtensionCommandException('m', 'rr_protobuf', 'retire', ProtobufSchemasInterface::CODE_CONFLICT, ''))->isRetryable());
 var_dump((new ExtensionCommandException('m', 'rr_protobuf', 'retire', ProtobufSchemasInterface::CODE_NOT_LEADER, ''))->isRetryable());
 var_dump((new ExtensionCommandException('m', 'other', 'op', 4, ''))->isRetryable());
 $e = new SchemaCompileException('bad', 'a.proto', 3, 9, 'Name', 'reason');
-var_dump($e->sourceFile, $e->sourceLine, $e->sourceColumn, $e->subject, $e->reason, $e->isRetryable(), $e->getLine() === __LINE__ - 1);
+var_dump($e->sourceFile(), $e->sourceLine(), $e->sourceColumn(), $e->subject(), $e->reason(), $e->isRetryable(), $e->getLine() === __LINE__ - 1);
 
 /* Code that takes the interface can be tested with a fake. */
 final class FakeSchemas implements ProtobufSchemasInterface
@@ -155,8 +155,8 @@ final class FakeSchemas implements ProtobufSchemasInterface
     }
 
     public function registerFiles(string $topic, string $rootMessage, array $paths): int { throw new LogicException('not faked'); }
-    public function list(string $topic): array { return array_map(fn($s) => new SchemaVersion($s->version, $s->state), $this->versions); }
-    public function show(string $topic, ?int $version = null): ?ProtobufSchema { return $this->versions[($version ?? count($this->versions)) - 1] ?? null; }
+    public function list(string $topic): array { return array_map(fn($s) => new SchemaVersion($s->version(), $s->state()), $this->versions); }
+    public function get(string $topic, ?int $version = null): ?ProtobufSchema { return $this->versions[($version ?? count($this->versions)) - 1] ?? null; }
     public function deprecate(string $topic, int $version): void { throw new LogicException('not faked'); }
     public function retire(string $topic, int $version): void { throw new LogicException('not faked'); }
     public function purge(string $topic, int $version): void { throw new LogicException('not faked'); }
@@ -165,15 +165,15 @@ final class FakeSchemas implements ProtobufSchemasInterface
 
 function register_once(ProtobufSchemasInterface $schemas, string $topic, string $root, array $files): int
 {
-    $newest = $schemas->show($topic);
+    $newest = $schemas->get($topic);
 
-    return $newest !== null && $newest->files === $files ? $newest->version : $schemas->register($topic, $root, $files);
+    return $newest !== null && $newest->files() === $files ? $newest->version() : $schemas->register($topic, $root, $files);
 }
 
 $fake = new FakeSchemas();
 var_dump($fake->compileAccepted('orders'));
 var_dump(register_once($fake, 'orders', 'shop.v1.Order', $files), register_once($fake, 'orders', 'shop.v1.Order', $files), count($fake->list('orders')));
-var_dump($fake->compileAccepted('orders')->versions);
+var_dump($fake->compileAccepted('orders')->versions());
 var_dump(is_subclass_of(ProtobufSchemas::class, ProtobufSchemasInterface::class));
 var_dump((new ReflectionMethod(RatchetRelay\Admin\ExtensionsInterface::class, 'protobuf'))->getReturnType()->getName());
 ?>

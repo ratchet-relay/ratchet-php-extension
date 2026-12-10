@@ -40,8 +40,8 @@ zend_class_entry *ratchet_ce_topic_info;
 zend_class_entry *ratchet_ce_topic_change;
 zend_class_entry *ratchet_ce_extension_change;
 zend_class_entry *ratchet_ce_topic_setting;
-zend_class_entry *ratchet_ce_alter_impact;
-zend_class_entry *ratchet_ce_drop_impact;
+zend_class_entry *ratchet_ce_update_impact;
+zend_class_entry *ratchet_ce_delete_impact;
 zend_class_entry *ratchet_ce_extension_impact;
 zend_class_entry *ratchet_ce_sampled_message;
 zend_class_entry *ratchet_ce_acls;
@@ -141,8 +141,8 @@ static PHP_MINIT_FUNCTION(ratchet)
 	ratchet_ce_topic_info = register_class_RatchetRelay_Admin_TopicInfo();
 	ratchet_ce_topic_change = register_class_RatchetRelay_Admin_TopicChange();
 	ratchet_ce_extension_change = register_class_RatchetRelay_Admin_ExtensionChange();
-	ratchet_ce_alter_impact = register_class_RatchetRelay_Admin_AlterImpact();
-	ratchet_ce_drop_impact = register_class_RatchetRelay_Admin_DropImpact();
+	ratchet_ce_update_impact = register_class_RatchetRelay_Admin_UpdateImpact();
+	ratchet_ce_delete_impact = register_class_RatchetRelay_Admin_DeleteImpact();
 	ratchet_ce_extension_impact = register_class_RatchetRelay_Admin_ExtensionImpact();
 	ratchet_ce_sampled_message = register_class_RatchetRelay_Admin_SampledMessage();
 	ratchet_ce_acls = register_class_RatchetRelay_Admin_Acls(

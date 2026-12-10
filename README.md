@@ -30,7 +30,7 @@ The client always uses TLS 1.3 with a client certificate, so it needs:
 The server's `rr_certgen` tool makes the certificates.
 
 The server denies by default. The certificate's identity is its SPIFFE ID, and ACL rules give that
-identity rights on topics: publish to send, consume to subscribe, admin to create, alter and drop
+identity rights on topics: publish to send, consume to subscribe, admin to create, update and delete
 topics, monitor to read health and the node list.
 
 ## Install
@@ -85,7 +85,7 @@ $client = new Client(
 );
 
 // The id is the idempotency key: the same message sent twice is stored once.
-$result = $client->send('orders', new Message(MessageId::from('order-1001'), '{"total": 42}'));
+$result = $client->send('orders', new Message(MessageId::fromParts('order-1001'), '{"total": 42}'));
 
 if ($result === PublishResult::Duplicate) {
     // The topic already held this message.
@@ -112,7 +112,7 @@ $topic = $admin->topics()->create('orders', new TopicOptions(
 ));
 
 // A preview changes nothing and says what the change would remove.
-$impact = $admin->topics()->previewAlter(new TopicChange($topic, retention: Retention::ofMillis(3_600_000)));
+$impact = $admin->topics()->previewUpdate(new TopicChange($topic, retention: Retention::ofMillis(3_600_000)));
 
 $acls = $admin->acls();
 $acls->change((new AclChange($acls->list()))
@@ -140,16 +140,13 @@ $members = $founder->found();
 $cluster = $client->cluster();
 
 foreach ($cluster->nodes()->list() as $node) {
-    echo $node->address, ' ', $node->health->state->name, "\n";
+    echo $node->address(), ' ', $node->health()->state()->name, "\n";
 }
 
 $cluster->nodes()->add(new NodeAddress('rr4.example.org', 7443), WaitFor::Voter);
 $cluster->groups()->transferLeader('default', new NodeAddress('rr2.example.org', 7443));
 $cluster->settings()->setMaxGroups(32);
 ```
-
-`listNodes()`, `nodeHealth($node)`, `listGroups()` and `getSettings()` on the cluster are shortcuts
-for `nodes()->list()`, `nodes()->health($node)`, `groups()->list()` and `settings()->get()`.
 
 A change (adding, promoting or removing a node, a setting, a leader transfer) returns when the
 cluster shows it, and waits up to `$timeoutMs` for that, 60 seconds unless you say otherwise. When
@@ -195,7 +192,7 @@ $schemas = $client->admin()->extensions()->protobuf();
 $version = $schemas->register('orders', 'shop.v1.Order', $files);
 
 foreach ($schemas->list('orders') as $v) {
-    echo $v->version, ' ', $v->state->name, "\n";
+    echo $v->version(), ' ', $v->state()->name, "\n";
 }
 
 $schemas->deprecate('orders', $version);
@@ -247,7 +244,7 @@ All of the `RatchetRelay\Exception` classes extend `RatchetException`.
 
 A server can answer `Busy` for a moment, for example right after a change of topics or ACL rules,
 or during a leader change. It did nothing then, so the same call can be made again, also a create,
-an alter, a drop or a send. The extension does not retry by itself: it throws `ServerException`
+an update, a delete or a send. The extension does not retry by itself: it throws `ServerException`
 with `isRetryable()` true. Code that makes one call right after another, like the administration
 example above, needs a retry:
 

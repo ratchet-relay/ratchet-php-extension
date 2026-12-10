@@ -568,7 +568,7 @@ static bool schemas_show(zval *this, const zend_string *topic, uint32_t version,
 	return true;
 }
 
-ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchemas, show)
+ZEND_METHOD(RatchetRelay_Extension_Protobuf_ProtobufSchemas, get)
 {
 	zend_string *topic;
 	zend_long version = 0;
@@ -1186,3 +1186,8 @@ ZEND_METHOD(RatchetRelay_Extension_Protobuf_CompiledSchema, validate)
 	SET_LONG(return_value, "offset", v.offset);
 	SET_STRINGL(return_value, "text", text, text_len);
 }
+
+/* The accessors: one method per property */
+
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_CompiledSchema, rootMessage, "rootMessage")
+RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_CompiledSchema, versions, "versions")

@@ -7,7 +7,7 @@ ratchet
 use RatchetRelay\{Client, NodeAddress, TlsConfig};
 
 $tls = new TlsConfig('client.crt', 'client.key', 'ca.crt');
-var_dump($tls->certFile, $tls->keyFile, $tls->caFile);
+var_dump($tls->certFile(), $tls->keyFile(), $tls->caFile());
 $id = 'spiffe://example.org/node/*';
 
 $bad = [
