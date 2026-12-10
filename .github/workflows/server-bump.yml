@@ -3,6 +3,11 @@
 # can also be run by hand. The pull request goes through CI, which builds the extension against
 # that commit and runs every test, so a server change that breaks the extension does not land.
 #
+# The pull request merges by itself: each run turns auto-merge on, so it enters the merge queue when
+# its required check passes. A bump that needs work in the extension stays open: the "client
+# changes" check of CI fails until .github/client-changes.reviewed moves, in a pull request of its
+# own. A bump over a rewritten server history is left for a person to merge.
+#
 # A failure of this workflow itself (before any pull request exists, so no check reports it) opens
 # an issue labelled server-bump in this repo: "report" runs after "bump" with only issues: write.
 # While such an issue is open, a later failure comments on it instead of opening another, and the
@@ -60,19 +65,23 @@ jobs:
               | "- `\(.sha[0:7])` \($title)"' <<< "$compare")
             # The extension is built on this header: a change to it is the one to read.
             if jq -e '.files[]? | select(.filename == "include/ratchet/client/rr_client.h")' <<< "$compare" > /dev/null; then
-              changes='**`rr_client.h` changed**: read the change before merging, and check `RATCHET_RRC_MIN_MINOR` in `config.m4`.'
+              changes='**`rr_client.h` changed**: this merges by itself unless `CLIENT-CHANGES.md` has an entry newer than `.github/client-changes.reviewed`; then the client changes check fails until the extension work is done. Check `RATCHET_RRC_MIN_MINOR` in `config.m4` with that work.'
             else
               changes='`rr_client.h` did not change.'
             fi
+            merge='Auto-merge is on: this enters the merge queue when its check passes.'
+            auto=true
           else
             commits="- none listed: \`${old:0:7}\` is not an ancestor of \`${new:0:7}\` (history rewritten?)"
             changes='**The server history was rewritten**: compare `include/ratchet/client/rr_client.h` by hand.'
+            merge='Auto-merge is off: merge this by hand after that comparison.'
+            auto=false
           fi
           title="Build and test against ratchet-server ${new:0:7}"
           body=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
             "Moves \`$REF_FILE\` from \`${old:0:7}\` to \`${new:0:7}\` ([compare](https://github.com/ratchet-relay/ratchet-server/compare/$old...$new))." \
             "$changes" \
-            "Do not commit on this branch: every run rebuilds it from main and force-pushes. If a check fails, do the work in a pull request of its own that also moves \`$REF_FILE\`, then close this one." \
+            "$merge Do not commit on this branch: every run rebuilds it from main and force-pushes. If a check fails, do the work in a pull request of its own that also moves \`$REF_FILE\` (and \`.github/client-changes.reviewed\`), then close this one." \
             "Server commits:" \
             "$commits")
 
@@ -88,6 +97,14 @@ jobs:
             gh pr edit "$number" --title "$title" --body "$body"
           else
             gh pr create --base main --head "$BRANCH" --title "$title" --body "$body"
+          fi
+
+          # On every run, not only when the pull request is new: a force-push can turn auto-merge
+          # off. The merge queue sets the method; --squash is what gh needs to run unattended.
+          if [[ "$auto" == true ]]; then
+            gh pr merge "$BRANCH" --auto --squash
+          else
+            gh pr merge "$BRANCH" --disable-auto || true
           fi
 
   report:

@@ -18,6 +18,11 @@
 # - "generated header" regenerates ratchet_arginfo.h from ratchet.stub.php with the newest PHP and
 #   fails when it differs from the committed one.
 # - "composer.json" checks the package file that PIE and Packagist read.
+# - "client changes" compares CLIENT-CHANGES.md of that server commit with
+#   .github/client-changes.reviewed and fails while the server lists a change that the extension
+#   has not dealt with. The bump pull request merges by itself, so this is what holds back a server
+#   change that needs work here: do that work in a pull request of its own that also moves
+#   ratchet-server.ref and the reviewed entry.
 #
 # Make only "CI result" a required check (with "Require merge queue" on main): it passes when every
 # job passed, and its name is the same for a pull request and for the queue.
@@ -228,6 +233,27 @@ jobs:
             exit 1
           fi
 
+  client-changes:
+    name: client changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+          sparse-checkout-cone-mode: false
+
+      - name: Compare CLIENT-CHANGES.md with the reviewed entry
+        env:
+          # The server repository is public: the default token reads it, in pull requests from
+          # forks too.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(tr -d '[:space:]' < .github/ratchet-server.ref)
+          gh api -H 'Accept: application/vnd.github.raw' \
+            "repos/ratchet-relay/ratchet-server/contents/CLIENT-CHANGES.md?ref=$sha" > CLIENT-CHANGES.md
+          python3 .github/scripts/check-client-changes.py CLIENT-CHANGES.md .github/client-changes.reviewed
+
   composer:
     name: composer.json
     runs-on: ubuntu-latest
@@ -297,7 +323,7 @@ jobs:
   result:
     name: CI result
     if: always()
-    needs: [server, test, stub, composer, pie]
+    needs: [server, test, stub, composer, client-changes, pie]
     runs-on: ubuntu-latest
     steps:
       - name: Fail when a job failed, was canceled or was skipped
