@@ -1,6 +1,6 @@
 # Ratchet PHP Extension
 
-[![ratchet-server main](https://github.com/ratchet-relay/ratchet-php-extension/actions/workflows/server-compatibility.yml/badge.svg)](https://github.com/ratchet-relay/ratchet-php-extension/actions/workflows/server-compatibility.yml)
+[![Ratchet server compatibility](https://github.com/ratchet-relay/ratchet-php-extension/actions/workflows/server-compatibility.yml/badge.svg)](https://github.com/ratchet-relay/ratchet-php-extension/actions/workflows/server-compatibility.yml)
 
 The PHP client for [Ratchet Server](https://github.com/ratchet-relay/ratchet-server). It is a C
 extension named `ratchet` that wraps `librr_client`, the server's own client library, and speaks
