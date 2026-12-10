@@ -1,0 +1,4 @@
+# Left out of the archive of a release, which is what PIE and Composer download.
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
