@@ -109,6 +109,9 @@ $acls->change((new AclChange($acls->list()))
     ->grant('spiffe://example.org/billing', 'orders', AclAction::Publish, AclAction::Consume));
 ```
 
+Each of these calls can be refused as busy for a moment after the one before it: see
+[Busy](#busy).
+
 A change carries the version it was read at. When the topic or the ACL table changed in between,
 the call throws `StaleVersionException`: read again and retry.
 
@@ -125,6 +128,36 @@ the call throws `StaleVersionException`: read again and retry.
 | `RatchetRelay\Exception\StaleVersionException` | The topic or the ACL table changed since it was read. |
 
 All of the `RatchetRelay\Exception` classes extend `RatchetException`.
+
+### Busy
+
+A server can answer `Busy` for a moment, for example right after a change of topics or ACL rules,
+or during a leader change. It did nothing then, so the same call can be made again, also a create,
+an alter, a drop or a send. The extension does not retry by itself: it throws `ServerException`
+with `isRetryable()` true. Code that makes one call right after another, like the administration
+example above, needs a retry:
+
+```php
+<?php
+use RatchetRelay\Exception\ServerException;
+
+function retry(callable $call, int $attempts = 20): mixed
+{
+    for ($i = 1; ; $i++) {
+        try {
+            return $call();
+        } catch (ServerException $e) {
+            if (!$e->isRetryable() || $i === $attempts) {
+                throw $e;
+            }
+
+            usleep(50_000 * $i);
+        }
+    }
+}
+
+$topic = retry(fn() => $admin->topics()->create('orders'));
+```
 
 ## Connections
 
