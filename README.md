@@ -54,9 +54,15 @@ make install
 
 Add `extension=ratchet` to `php.ini`.
 
-The package is ready for [PIE](https://github.com/php/pie) as `ratchetrelay/ratchet-client`, with
-the same option: `pie install ratchetrelay/ratchet-client --with-ratchet=/path/to/ratchet-server`.
-It is not on Packagist yet. PIE does not install `librr_client`.
+[PIE](https://github.com/php/pie) can build and install the extension too. The package is
+[`ratchetrelay/ratchet-client`](https://packagist.org/packages/ratchetrelay/ratchet-client) on
+Packagist. There is no release yet, only the development version, so ask for it by name:
+
+```sh
+pie install 'ratchetrelay/ratchet-client:*@dev' --with-ratchet=/path/to/ratchet-server
+```
+
+PIE does not install `librr_client`.
 
 ## Example
 
