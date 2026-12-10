@@ -68,6 +68,15 @@ extern zend_class_entry *ratchet_ce_acl_action;
 extern zend_class_entry *ratchet_ce_acl_change;
 extern zend_class_entry *ratchet_ce_extensions;
 extern zend_class_entry *ratchet_ce_extension_reply;
+extern zend_class_entry *ratchet_ce_protobuf_schemas;
+extern zend_class_entry *ratchet_ce_schema_state;
+extern zend_class_entry *ratchet_ce_schema_version;
+extern zend_class_entry *ratchet_ce_protobuf_schema;
+extern zend_class_entry *ratchet_ce_compiled_schema;
+extern zend_class_entry *ratchet_ce_violation_code;
+extern zend_class_entry *ratchet_ce_message_violation;
+extern zend_class_entry *ratchet_ce_extension_command_exception;
+extern zend_class_entry *ratchet_ce_schema_compile_exception;
 extern zend_class_entry *ratchet_ce_cluster;
 extern zend_class_entry *ratchet_ce_nodes;
 extern zend_class_entry *ratchet_ce_wait_for;
@@ -131,6 +140,9 @@ void ratchet_service_new(zval *rv, zend_class_entry *ce, zend_object *client);
 
 /* The Client object of a service object. NULL with an exception when it was not made here. */
 zend_object *ratchet_service_client(zval *service);
+
+/* After the classes are registered: the object handlers of CompiledSchema. */
+void ratchet_protobuf_minit(void);
 
 /* The 16 bytes of a MessageId object. */
 const uint8_t *ratchet_message_id_bytes(zend_object *obj);

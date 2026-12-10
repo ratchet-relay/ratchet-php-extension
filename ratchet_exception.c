@@ -269,6 +269,84 @@ ZEND_METHOD(RatchetRelay_Exception_NodeHoldsMemberListException, isRetryable)
 	RETURN_FALSE;
 }
 
+ZEND_METHOD(RatchetRelay_Exception_ExtensionCommandException, __construct)
+{
+	zend_string *message, *extension, *op, *text;
+	zend_long code;
+
+	ZEND_PARSE_PARAMETERS_START(5, 5)
+		Z_PARAM_STR(message)
+		Z_PARAM_STR(extension)
+		Z_PARAM_STR(op)
+		Z_PARAM_LONG(code)
+		Z_PARAM_STR(text)
+	ZEND_PARSE_PARAMETERS_END();
+
+	zend_class_entry *ce = ratchet_ce_extension_command_exception;
+	zend_object *this = Z_OBJ_P(ZEND_THIS);
+
+	exception_set_message(this, message);
+	zend_update_property_str(ce, this, ZEND_STRL("extension"), extension);
+	zend_update_property_str(ce, this, ZEND_STRL("op"), op);
+	zend_update_property_long(ce, this, ZEND_STRL("commandCode"), code);
+	zend_update_property_str(ce, this, ZEND_STRL("text"), text);
+}
+
+/* Retryable for the codes of rr_protobuf that say so: a conflict (4) and not the leader (7). */
+ZEND_METHOD(RatchetRelay_Exception_ExtensionCommandException, isRetryable)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+
+	zval rv;
+	zval *extension = zend_read_property(ratchet_ce_extension_command_exception,
+	                                     Z_OBJ_P(ZEND_THIS), ZEND_STRL("extension"), 1, &rv);
+	zval rv2;
+	zval *code = zend_read_property(ratchet_ce_extension_command_exception, Z_OBJ_P(ZEND_THIS),
+	                                ZEND_STRL("commandCode"), 1, &rv2);
+
+	RETURN_BOOL(Z_TYPE_P(extension) == IS_STRING && Z_TYPE_P(code) == IS_LONG &&
+	            zend_string_equals_literal(Z_STR_P(extension), "rr_protobuf") &&
+	            (Z_LVAL_P(code) == 4 || Z_LVAL_P(code) == 7));
+}
+
+ZEND_METHOD(RatchetRelay_Exception_SchemaCompileException, __construct)
+{
+	zend_string *message, *file = NULL, *subject, *reason;
+	zend_long line, column;
+
+	ZEND_PARSE_PARAMETERS_START(6, 6)
+		Z_PARAM_STR(message)
+		Z_PARAM_STR_OR_NULL(file)
+		Z_PARAM_LONG(line)
+		Z_PARAM_LONG(column)
+		Z_PARAM_STR(subject)
+		Z_PARAM_STR(reason)
+	ZEND_PARSE_PARAMETERS_END();
+
+	zend_class_entry *ce = ratchet_ce_schema_compile_exception;
+	zend_object *this = Z_OBJ_P(ZEND_THIS);
+
+	exception_set_message(this, message);
+
+	if (file != NULL) {
+		zend_update_property_str(ce, this, ZEND_STRL("sourceFile"), file);
+	} else {
+		zend_update_property_null(ce, this, ZEND_STRL("sourceFile"));
+	}
+
+	zend_update_property_long(ce, this, ZEND_STRL("sourceLine"), line);
+	zend_update_property_long(ce, this, ZEND_STRL("sourceColumn"), column);
+	zend_update_property_str(ce, this, ZEND_STRL("subject"), subject);
+	zend_update_property_str(ce, this, ZEND_STRL("reason"), reason);
+}
+
+ZEND_METHOD(RatchetRelay_Exception_SchemaCompileException, isRetryable)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+
+	RETURN_FALSE;
+}
+
 void ratchet_throw_status(rrc_status_t rc, int server_error, const rrc_rejection_t *rejection,
                           const char *what)
 {

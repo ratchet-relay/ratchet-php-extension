@@ -15,8 +15,8 @@ Not built yet: transactions, subscriptions and the cluster calls. The API may st
 
 ## What you need
 
-A running Ratchet Server, and `librr_client` from the same server on the machine that builds and
-runs PHP. `librr_client` needs OpenSSL 3.5 or later.
+A running Ratchet Server, and `librr_client` and `librr_protobuf` from the same server on the
+machine that builds and runs PHP. `librr_client` needs OpenSSL 3.5 or later.
 
 The client always uses TLS 1.3 with a client certificate, so it needs:
 
@@ -34,16 +34,16 @@ topics, monitor to read health and the node list.
 
 ## Install
 
-Build the server first, so that `librr_client` exists:
+Build the server first, so that `librr_client` and `librr_protobuf` exist:
 
 ```sh
 git clone https://github.com/ratchet-relay/ratchet-server
 cmake -S ratchet-server -B ratchet-server/build -DCMAKE_BUILD_TYPE=Release
-cmake --build ratchet-server/build --target rr_client
+cmake --build ratchet-server/build --target rr_client rr_protobuf_lib
 ```
 
 Then build the extension. `--with-ratchet` takes a built ratchet-server source folder, or the
-prefix of an installed `librr_client`:
+prefix the two libraries are installed in:
 
 ```sh
 phpize
@@ -62,7 +62,7 @@ Packagist. There is no release yet, only the development version, so ask for it 
 pie install 'ratchetrelay/ratchet-client:*@dev' --with-ratchet=/path/to/ratchet-server
 ```
 
-PIE does not install `librr_client`.
+PIE does not install `librr_client` or `librr_protobuf`.
 
 ## Example
 
@@ -156,6 +156,56 @@ fits the request.
 A founding cannot be undone once a node saved the member list: `FoundingIncompleteException` names
 the nodes whose data folders must be wiped before you found again.
 
+### Protobuf schemas
+
+A topic with the `rr_protobuf` extension accepts only messages that are valid for a schema of the
+topic.
+
+```php
+<?php
+use RatchetRelay\Admin\TopicOptions;
+use RatchetRelay\Extension\Protobuf\CompiledSchema;
+
+$files = ['order.proto' => file_get_contents('order.proto')];
+
+// Without a server: does the schema compile, and is this message valid for it?
+$schema = CompiledSchema::compile('shop.v1.Order', $files);
+$violation = $schema->validate($bytes);   // null when the message is valid
+
+$client->admin()->topics()->create('orders', new TopicOptions(extensions: ['rr_protobuf']));
+
+$schemas = $client->admin()->extensions()->protobuf();
+$version = $schemas->register('orders', 'shop.v1.Order', $files);
+
+foreach ($schemas->list('orders') as $v) {
+    echo $v->version, ' ', $v->state->name, "\n";
+}
+
+$schemas->deprecate('orders', $version);
+```
+
+The first file is the one that declares the root message; the others are what it imports.
+`registerFiles()` and `compileFiles()` read the files from disk and name them by their base name.
+
+`CompiledSchema` uses the compiler and the validator of the extension itself, so it says what the
+server will say. A schema that does not compile throws `SchemaCompileException` with the file, the
+line and the column.
+
+`compile()` makes one version. The server accepts a message that is valid for any version of the
+topic that is active or deprecated, and there are two ways to get that:
+
+```php
+// Read the accepted versions of the topic and compile them as the server does.
+$accepted = $schemas->compileAccepted('orders');   // null when the topic has no schema
+$violation = $accepted?->validate($bytes);
+
+// Without a server: would a new version be compatible with the ones a topic has?
+CompiledSchema::compileVersions([...$existing, $candidate]);   // throws when it is not
+```
+
+`compileAccepted()` is as the topic was when it was read: read it again after a version is
+registered or retired.
+
 ## Errors
 
 | Exception | When |
@@ -167,6 +217,8 @@ the nodes whose data folders must be wiped before you found again.
 | `RatchetRelay\Exception\ServerException` | The server refused. `errorCode` says why; `isRetryable()` says whether to try again. |
 | `RatchetRelay\Exception\RejectedException` | An extension of the topic refused the message. |
 | `RatchetRelay\Exception\StaleVersionException` | The topic or the ACL table changed since it was read. |
+| `RatchetRelay\Exception\ExtensionCommandException` | The protobuf extension refused a schema call. `commandCode` and `text` say why. |
+| `RatchetRelay\Exception\SchemaCompileException` | A schema did not compile in `CompiledSchema`. |
 | `RatchetRelay\Exception\ChangePendingException` | A cluster change was accepted but did not show in time. |
 | `RatchetRelay\Exception\FoundingIncompleteException` | A founding failed after some nodes saved the member list. |
 | `RatchetRelay\Exception\LeaderTransferFailedException` | A leader transfer ended with another leader. |
@@ -226,7 +278,8 @@ connection that was idle is checked first.
 
 Type-hint the interfaces (`ClientInterface`, `Admin\AdminInterface`, `Admin\TopicsInterface`,
 `Admin\AclsInterface`, `Admin\ExtensionsInterface`, `Cluster\ClusterInterface`,
-`Cluster\NodesInterface`, `Cluster\DataGroupsInterface`, `Cluster\SettingsInterface`) rather than
+`Cluster\NodesInterface`, `Cluster\DataGroupsInterface`, `Cluster\SettingsInterface`,
+`Extension\Protobuf\ProtobufSchemasInterface`) rather than
 the final classes, and pass a fake in a test. The values a service returns, such as `Admin\TopicInfo` and `Admin\AclTable`, have
 public constructors so that a fake can make them. `tests/admin_values.phpt` has a complete fake.
 
@@ -241,7 +294,7 @@ make test
 scripts/local-rrd.sh stop /tmp/rrd
 ```
 
-It needs `rrd`, `rr_topic` and `rr_acl` built in that folder. Without a server the tests that need
+It needs `rrd`, `rr_topic`, `rr_acl` and the `rr_protobuf` extension built in that folder. Without a server the tests that need
 one are skipped.
 
 `tests/cluster_found.phpt` founds a cluster of its own: it starts five more servers in the same

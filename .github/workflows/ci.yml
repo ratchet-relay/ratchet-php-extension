@@ -73,7 +73,7 @@ jobs:
         with:
           path: ratchet-server.tar
           # The word after trixie names the build: change it when the targets or the flags change.
-          key: ratchet-server-trixie-client-${{ steps.ref.outputs.sha }}
+          key: ratchet-server-trixie-client-protobuf-${{ steps.ref.outputs.sha }}
 
       - name: Check out ratchet-server
         if: steps.cache.outputs.cache-hit != 'true'
@@ -83,16 +83,21 @@ jobs:
           ref: ${{ steps.ref.outputs.sha }}
           path: ratchet-server
 
-      - name: Build rrd, librr_client and the tools
+      - name: Build rrd, librr_client, librr_protobuf and the tools
         if: steps.cache.outputs.cache-hit != 'true'
         # rr_certgen is a bash script that configure writes; it is not a build target. The tar
         # keeps the layout of a built server folder, which is what --with-ratchet and
         # scripts/local-rrd.sh take.
         run: |
           cmake -S ratchet-server -B ratchet-server/build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build ratchet-server/build --target rrd rr_client rr_topic rr_acl
+          cmake --build ratchet-server/build --target rrd rr_client rr_topic rr_acl \
+            rr_protobuf_lib rr_protobuf
           tar -cf ratchet-server.tar \
             ratchet-server/include/ratchet/client \
+            ratchet-server/src/extension/rr_protobuf/*.h \
+            ratchet-server/build/src/extension/rr_protobuf/rr_protobuf.so \
+            ratchet-server/build/src/extension/rr_protobuf/librr_protobuf.so \
+            ratchet-server/build/src/extension/rr_protobuf/librr_protobuf.so.* \
             ratchet-server/build/rrd \
             ratchet-server/build/tools/rr_certgen \
             ratchet-server/build/src/cli/rr_topic \
