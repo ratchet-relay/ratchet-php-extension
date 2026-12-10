@@ -86,9 +86,9 @@ jobs:
       - name: Build rrd, librr_client, librr_protobuf and the tools
         if: steps.cache.outputs.cache-hit != 'true'
         # rr_certgen is a bash script that configure writes; it is not a build target. The
-        # extension is named by its file: the name rr_protobuf alone builds the tool of that name. The tar
-        # keeps the layout of a built server folder, which is what --with-ratchet and
-        # scripts/local-rrd.sh take.
+        # extension is named by its file: the name rr_protobuf alone builds the tool of that
+        # name. The tar keeps the layout of a built server folder, which is what --with-ratchet
+        # and scripts/local-rrd.sh take.
         run: |
           cmake -S ratchet-server -B ratchet-server/build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build ratchet-server/build --target rrd rr_client rr_topic rr_acl \
