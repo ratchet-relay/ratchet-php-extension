@@ -20,9 +20,11 @@
 # - "composer.json" checks the package file that PIE and Packagist read.
 # - "client changes" compares CLIENT-CHANGES.md of that server commit with
 #   .github/client-changes.reviewed and fails while the server lists a change that the extension
-#   has not dealt with. The bump pull request merges by itself, so this is what holds back a server
-#   change that needs work here: do that work in a pull request of its own that also moves
-#   ratchet-server.ref and the reviewed entry.
+#   has not dealt with. A newer entry marked plain "Impact: none." passes and is only listed in the
+#   log; "optional", "required", a conditional "none for ..." and a missing impact line still fail.
+#   The bump pull request merges by itself, so this is what holds back a server change that needs
+#   work here: do that work in a pull request of its own that also moves ratchet-server.ref and the
+#   reviewed entry.
 #
 # Make only "CI result" a required check (with "Require merge queue" on main): it passes when every
 # job passed, and its name is the same for a pull request and for the queue.
