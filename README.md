@@ -150,6 +150,11 @@ $cluster->groups()->transferLeader('default', new NodeAddress('rr2.example.org',
 $cluster->settings()->setMaxGroups(32);
 ```
 
+A node's health is `Ok`, `Degraded`, `Unhealthy` or `Unknown`. `Degraded` does not mean down: with
+the reason `GroupNotOpen`, a data group that lists the node is not open on it, and the node serves
+its other groups. `$cluster->groups()->list()` shows which group: the group is degraded, and
+`isGroupNotOpen()` is true on that member.
+
 A change (adding, promoting or removing a node, a setting, a leader transfer) returns when the
 cluster shows it, and waits up to `$timeoutMs` for that, 60 seconds unless you say otherwise. When
 the time is over first it throws `ChangePendingException`: the leader accepted the change and it
@@ -271,6 +276,13 @@ function retry(callable $call, int $attempts = 20): mixed
 
 $topic = retry(fn() => $admin->topics()->create('orders'));
 ```
+
+A node can also stay busy for one group: a node that should serve the group of a topic, but does
+not have that group open and has no other node to send the request to, answers `Busy` until an
+admin repairs it. So after `Busy` on `send()`, `sample()`, `previewUpdate()` or `previewDelete()`,
+the client closes its connection, and the next request connects again, starting at the node after
+that one in the list of nodes. A retry like the one above then reaches another node. Give the
+client more than one node, so that it has another one to go to.
 
 ## Connections
 

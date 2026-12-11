@@ -35,7 +35,9 @@ namespace RatchetRelay {
          * @throws \ValueError when the topic name is not valid, or the message cannot fit in a
          *         frame of the server
          * @throws Exception\ServerException when the server refuses: DENIED, UNKNOWN_TOPIC,
-         *         MESSAGE_TOO_LARGE. BUSY is retryable: the message was not stored, send it again
+         *         MESSAGE_TOO_LARGE. BUSY is retryable: the message was not stored, send it again.
+         *         The next request after BUSY goes to another node: the one that answered may stay
+         *         busy until an admin repairs it
          * @throws Exception\RejectedException when an extension of the topic refuses the message
          * @throws Exception\ConnectionException when no reply came: the outcome is unknown, send
          *         the message again
@@ -434,7 +436,12 @@ namespace RatchetRelay\Admin {
          */
         public function update(TopicChange $change): UpdateImpact;
 
-        /** Reports what update() would do, and changes nothing. */
+        /**
+         * Reports what update() would do, and changes nothing.
+         *
+         * @throws \RatchetRelay\Exception\ServerException with Busy (retryable): the next request
+         *         goes to another node, as after Busy on ClientInterface::send()
+         */
         public function previewUpdate(TopicChange $change): UpdateImpact;
 
         /**
@@ -445,7 +452,12 @@ namespace RatchetRelay\Admin {
          */
         public function delete(string $name): DeleteImpact;
 
-        /** Reports what delete() would remove, and changes nothing. */
+        /**
+         * Reports what delete() would remove, and changes nothing.
+         *
+         * @throws \RatchetRelay\Exception\ServerException with Busy (retryable): the next request
+         *         goes to another node, as after Busy on ClientInterface::send()
+         */
         public function previewDelete(string $name): DeleteImpact;
 
         /**
@@ -469,8 +481,9 @@ namespace RatchetRelay\Admin {
          *        more. null takes the default of the server. The value is left out when it does
          *        not fit
          * @return SampledMessage|null null when the topic has no message
-         * @throws \RatchetRelay\Exception\ServerException with UnknownTopic, or Limit when the
-         *         key and headers alone pass the budget
+         * @throws \RatchetRelay\Exception\ServerException with UnknownTopic, Limit when the key
+         *         and headers alone pass the budget, or Busy (retryable): the next request goes
+         *         to another node, as after Busy on ClientInterface::send()
          */
         public function sample(string $name, ?int $budgetBytes = null): ?SampledMessage;
     }
@@ -1353,6 +1366,9 @@ namespace RatchetRelay\Cluster {
          * its own with the files and the timeout of this client, or of the node this client is
          * connected to when $node is null. The request is never redirected.
          *
+         * Degraded does not mean down: a node with the reason GroupNotOpen serves its other
+         * groups.
+         *
          * @throws \RatchetRelay\Exception\ServerException Denied without monitor or admin on
          *         "*". Busy (retryable) when the node is stuck: treat it as unhealthy
          * @throws \RatchetRelay\Exception\ConnectionException when no reply came: treat the node
@@ -1475,6 +1491,8 @@ namespace RatchetRelay\Cluster {
 
         private readonly ?int $healthReportAgeMs;
 
+        private readonly bool $groupNotOpen;
+
         /** Makes a value by hand, for a test that fakes a server. */
         public function __construct(
             int $id,
@@ -1484,6 +1502,7 @@ namespace RatchetRelay\Cluster {
             bool $answeringNode,
             NodeHealth $health,
             ?int $healthReportAgeMs,
+            bool $groupNotOpen = false,
         ) {}
 
         /** The id the leader derived from the address. */
@@ -1505,6 +1524,13 @@ namespace RatchetRelay\Cluster {
 
         /** The age of that health report in milliseconds, null when the node never reported. */
         public function healthReportAgeMs(): ?int {}
+
+        /**
+         * A member of DataGroupInfo: the node reported that it does not have this group open.
+         * It does not serve the group until an admin repairs it, and its health has the reason
+         * GroupNotOpen. Always false in NodesInterface::list().
+         */
+        public function isGroupNotOpen(): bool {}
     }
 
     /**
@@ -1562,6 +1588,13 @@ namespace RatchetRelay\Cluster {
 
         /** The node stopped applying the log, for that extension. */
         case ApplyStopped;
+
+        /**
+         * A data group that lists the node as a member is not open on it: the copy is closed,
+         * lost or held out. The node is Degraded and serves its other groups. DataGroupInfo
+         * shows which group: see NodeInfo::isGroupNotOpen().
+         */
+        case GroupNotOpen;
     }
 
     /**
@@ -1754,7 +1787,12 @@ namespace RatchetRelay\Cluster {
 
         public function isDefaultGroup(): bool {}
 
-        /** A voter is unhealthy or has no recent report, or no leader is known. */
+        /**
+         * A voter is unhealthy, has no recent report or reported this group as not open on it,
+         * or no leader is known. Without isHostedByAnsweringNode(): the answering node is a voter
+         * of this group and does not have it open, and the list of members is empty. Ask another
+         * node for them.
+         */
         public function isDegraded(): bool {}
 
         /** The node that answered runs this group. When it does not, the members are not known. */

@@ -17,12 +17,13 @@ var_dump((new ClusterSettings(minVoters: 2))->maxGroups() === $d->maxGroups());
 
 /* Every result value can be made by hand. */
 $ok = new NodeHealth(HealthState::Ok, [], 0);
-$bad = new NodeHealth(HealthState::Degraded, [HealthReason::ExtensionMissing, HealthReason::ApplyStopped], 4);
+$bad = new NodeHealth(HealthState::Degraded, [HealthReason::ExtensionMissing, HealthReason::ApplyStopped, HealthReason::GroupNotOpen], 8);
 var_dump($bad->state(), $bad->reasons(), $bad->unknownReasonBits());
 $a = new NodeInfo(11, new NodeAddress('rr1.example.org', 7443), true, false, true, $ok, 0);
 $b = new NodeInfo(12, NodeAddress::parse('[::1]:7443'), false, true, false, $bad, null);
 var_dump($a->id(), (string) $a->address(), $a->isVoting(), $a->isReadOnly(), $a->isAnsweringNode(), $a->health() === $ok, $a->healthReportAgeMs());
 var_dump((string) $b->address(), $b->healthReportAgeMs());
+var_dump($a->isGroupNotOpen(), (new NodeInfo(14, new NodeAddress('rr4.example.org', 7443), true, false, false, $bad, 0, true))->isGroupNotOpen());
 $health = new ClusterHealth(HealthState::Degraded, [$a, $b]);
 var_dump($health->worstState(), count($health->nodes()));
 $group = new DataGroupInfo('default', $a, [$a, $b], [$a], [$b], 3, 1024, null, ['fast'], false, true, false, true, false);
@@ -127,13 +128,15 @@ int(5)
 int(1)
 bool(true)
 enum(RatchetRelay\Cluster\HealthState::Degraded)
-array(2) {
+array(3) {
   [0]=>
   enum(RatchetRelay\Cluster\HealthReason::ExtensionMissing)
   [1]=>
   enum(RatchetRelay\Cluster\HealthReason::ApplyStopped)
+  [2]=>
+  enum(RatchetRelay\Cluster\HealthReason::GroupNotOpen)
 }
-int(4)
+int(8)
 int(11)
 string(20) "rr1.example.org:7443"
 bool(true)
@@ -143,6 +146,8 @@ bool(true)
 int(0)
 string(10) "[::1]:7443"
 NULL
+bool(false)
+bool(true)
 enum(RatchetRelay\Cluster\HealthState::Degraded)
 int(2)
 string(7) "default"
@@ -195,7 +200,7 @@ ValueError: RatchetRelay\Cluster\ClusterSettings::__construct(): Argument #1 ($m
 ValueError: RatchetRelay\Cluster\ClusterSettings::__construct(): Argument #2 ($maxInflightAppends) must be from 1 to 1024
 ValueError: RatchetRelay\Cluster\ClusterSettings::__construct(): Argument #3 ($minVoters) must be from 2 to 5
 ValueError: RatchetRelay\Cluster\ClusterSettings::__construct(): Argument #4 ($maxGroups) must be from 1 to 256
-ArgumentCountError: RatchetRelay\Cluster\NodeInfo::__construct() expects exactly 7 arguments, 1 given
+ArgumentCountError: RatchetRelay\Cluster\NodeInfo::__construct() expects at least 7 arguments, 1 given
 TypeError: Cannot assign string to property RatchetRelay\Cluster\NodeHealth::$state of type RatchetRelay\Cluster\HealthState
 ValueError: RatchetRelay\Cluster\ClusterFounder::__construct(): Argument #1 ($nodes) must have 3 to 16 nodes
 ValueError: RatchetRelay\Cluster\ClusterFounder::__construct(): Argument #1 ($nodes) must have 3 to 16 nodes

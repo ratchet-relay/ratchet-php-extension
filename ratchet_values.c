@@ -293,16 +293,31 @@ void ratchet_value_construct(INTERNAL_FUNCTION_PARAMETERS)
 	/* The value classes are final, so this is the class that declares the properties. */
 	zend_class_entry *ce = Z_OBJCE_P(ZEND_THIS);
 	uint32_t want = zend_hash_num_elements(&ce->properties_info);
+	uint32_t required = EX(func)->common.required_num_args;
 	zend_string *name;
 	uint32_t i = 0;
 
-	if (argc != want) {
-		zend_wrong_parameters_count_error(want, want);
+	if (argc < required || argc > want) {
+		zend_wrong_parameters_count_error(required, want);
 		RETURN_THROWS();
 	}
 
 	ZEND_HASH_FOREACH_STR_KEY(&ce->properties_info, name) {
-		zend_update_property_ex(ce, Z_OBJ_P(ZEND_THIS), name, &args[i++]);
+		zval value;
+
+		/* An argument left out takes the default that the stub gives it. */
+		if (i < argc) {
+			ZVAL_COPY(&value, &args[i]);
+		} else if (zend_get_default_from_internal_arg_info(
+		               &value, &EX(func)->internal_function.arg_info[i]) != SUCCESS) {
+			zend_throw_error(NULL, "%s::__construct(): argument #%u has no default",
+			                 ZSTR_VAL(ce->name), i + 1);
+			RETURN_THROWS();
+		}
+
+		i++;
+		zend_update_property_ex(ce, Z_OBJ_P(ZEND_THIS), name, &value);
+		zval_ptr_dtor(&value);
 
 		if (EG(exception)) {
 			RETURN_THROWS();

@@ -34,10 +34,12 @@ typedef struct ratchet_client {
 	bool constructed;
 	bool closed;
 	bool persistent;
+	bool skip_pool; /* the next connection is a new one: its node answered BUSY */
 	rrc_server_info_t info; /* what the server sent at the last connect */
 	zend_string *pool_key;
 	ratchet_node_t *nodes;
 	uint32_t node_count;
+	uint32_t first_node; /* the node of nodes that a connect tries first */
 	zend_string *cert_file;
 	zend_string *key_file;
 	zend_string *ca_file;
@@ -151,12 +153,13 @@ static void client_drop(ratchet_client_t *c)
 	c->conn = NULL;
 }
 
-/* Connect to the first node that answers. */
+/* Connect to the first node that answers, from first_node on and round to the ones before it. */
 static rrc_status_t client_connect(ratchet_client_t *c)
 {
 	rrc_status_t rc = RRC_ERR_IO;
 
-	for (uint32_t i = 0; i < c->node_count; i++) {
+	for (uint32_t k = 0; k < c->node_count; k++) {
+		uint32_t i = (c->first_node + k) % c->node_count;
 		rrc_options_t opts = {0};
 
 		opts.host = ZSTR_VAL(c->nodes[i].host);
@@ -174,6 +177,7 @@ static rrc_status_t client_connect(ratchet_client_t *c)
 			c->conn_pid = getpid();
 			c->last_reply = zend_hrtime();
 			c->info = *rrc_server_info(c->conn);
+			c->skip_pool = false;
 			return RRC_OK;
 		}
 
@@ -199,7 +203,8 @@ static rrc_status_t client_open(ratchet_client_t *c)
 	/* After a fork the connection belongs to the parent. */
 	c->conn = NULL;
 
-	if (c->persistent) {
+	/* An idle connection may be on the node that answered BUSY. */
+	if (c->persistent && !c->skip_pool) {
 		c->conn = pool_take(c->pool_key);
 
 		if (c->conn != NULL) {
@@ -225,6 +230,34 @@ static void client_release(ratchet_client_t *c)
 		return;
 	}
 
+	client_drop(c);
+}
+
+/*
+ * The node of the connection answered BUSY to a request for a topic. A node that does not have the
+ * group of the topic open answers that, with no other node to name, until an admin repairs it: a
+ * retry must go to another node. Close the connection, and start the next connect at the node
+ * after this one in the list (this one comes last), or at the next one when a redirect led here.
+ */
+static void client_move_on(ratchet_client_t *c)
+{
+	if (c->conn == NULL) {
+		return;
+	}
+
+	const char *host = rrc_peer_host(c->conn);
+	uint16_t port = rrc_peer_port(c->conn);
+	uint32_t next = c->first_node + 1;
+
+	for (uint32_t i = 0; i < c->node_count; i++) {
+		if (c->nodes[i].port == port && strcmp(ZSTR_VAL(c->nodes[i].host), host) == 0) {
+			next = i + 1;
+			break;
+		}
+	}
+
+	c->first_node = next % c->node_count;
+	c->skip_pool = true;
 	client_drop(c);
 }
 
@@ -584,6 +617,8 @@ ZEND_METHOD(RatchetRelay_Client, send)
 
 	if (status_breaks(rc)) {
 		client_drop(c);
+	} else if (rc == RRC_ERR_SERVER && server_error == RRC_SRV_BUSY) {
+		client_move_on(c);
 	}
 
 	ratchet_throw_status(rc, server_error, &rejection, what);
@@ -662,7 +697,7 @@ rrc_conn_t *ratchet_client_acquire(zend_object *obj)
 	return c->conn;
 }
 
-bool ratchet_client_finish(zend_object *obj, rrc_status_t rc, const char *what, bool stale)
+bool ratchet_client_finish(zend_object *obj, rrc_status_t rc, const char *what, unsigned flags)
 {
 	ratchet_client_t *c = client_from(obj);
 
@@ -683,9 +718,12 @@ bool ratchet_client_finish(zend_object *obj, rrc_status_t rc, const char *what, 
 
 	if (status_breaks(rc)) {
 		client_drop(c);
+	} else if (rc == RRC_ERR_SERVER && server_error == RRC_SRV_BUSY &&
+	           (flags & RATCHET_FINISH_MOVE_ON_BUSY) != 0) {
+		client_move_on(c);
 	}
 
-	if (rc == RRC_ERR_SERVER && stale &&
+	if (rc == RRC_ERR_SERVER && (flags & RATCHET_FINISH_STALE) != 0 &&
 	    (server_error == RRC_SRV_TOPIC_VERSION || server_error == RRC_SRV_ACL_VERSION)) {
 		zend_throw_exception_ex(ratchet_ce_stale_version_exception, 0, "%s: %s", what,
 		                        rrc_server_strerror(server_error));

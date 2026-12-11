@@ -1,0 +1,117 @@
+<?php
+/*
+ * A node that answers BUSY to every request, as a node does that does not have the group of the
+ * topic open and has no other node to name. It answers the hello as a server does, and holds any
+ * number of connections at once.
+ *
+ *   php -n busy_node.inc CERT KEY
+ *
+ * It prints its port on a line of its own, then serves until its standard input closes.
+ */
+
+const FRAME_CLIENT_HELLO = 16;
+const FRAME_SERVER_HELLO = 17;
+const FRAME_ERROR = 18;
+const FRAME_PING = 44;
+const FRAME_PONG = 45;
+const ERR_BUSY = 6;
+
+/* Header: version (1), type (1), reserved (2), group id (4), body length (4), CRC32C (4). */
+function frame(int $type, string $body): string
+{
+    $head = pack('CCvVV', 1, $type, 0, 0, strlen($body));
+
+    return $head . pack('V', hexdec(hash('crc32c', $head . $body))) . $body;
+}
+
+function read_exact($conn, int $len): ?string
+{
+    $data = '';
+
+    while (strlen($data) < $len) {
+        $part = fread($conn, $len - strlen($data));
+
+        if ($part === false || $part === '') {
+            return null;
+        }
+
+        $data .= $part;
+    }
+
+    return $data;
+}
+
+/* Read one frame and answer it. False when the connection is gone. */
+function serve($conn): bool
+{
+    $head = read_exact($conn, 16);
+
+    if ($head === null) {
+        return false;
+    }
+
+    $type = ord($head[1]);
+    $len = unpack('V', $head, 8)[1];
+    $body = $len > 0 ? read_exact($conn, $len) : '';
+
+    if ($body === null) {
+        return false;
+    }
+
+    $reply = match ($type) {
+        // version 1, capabilities 0, session id, max message, max frame body, transaction max
+        // bytes, transaction max messages, transaction timeout ms
+        FRAME_CLIENT_HELLO => frame(FRAME_SERVER_HELLO,
+            pack('vvVPVVVVV', 1, 0, 0, 1, 1 << 20, 4 << 20, 1 << 20, 1000, 30000)),
+        FRAME_PING => frame(FRAME_PONG, $body),
+        default => frame(FRAME_ERROR, pack('Vvv', unpack('V', $body)[1], ERR_BUSY, 0)),
+    };
+
+    return fwrite($conn, $reply) === strlen($reply);
+}
+
+$context = stream_context_create(['ssl' => [
+    'local_cert' => $argv[1],
+    'local_pk' => $argv[2],
+    'verify_peer' => false,
+]]);
+$server = stream_socket_server('tls://127.0.0.1:0', $errno, $error,
+    STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
+
+if ($server === false) {
+    fwrite(STDERR, "cannot listen: $error\n");
+    exit(1);
+}
+
+echo explode(':', stream_socket_get_name($server, false))[1], "\n";
+fflush(STDOUT);
+
+$conns = [];
+
+for (;;) {
+    $read = array_merge([$server, STDIN], $conns);
+    $write = $except = null;
+
+    if (stream_select($read, $write, $except, null) === false) {
+        exit(1);
+    }
+
+    foreach ($read as $stream) {
+        if ($stream === STDIN) {
+            if (fread(STDIN, 1) === '' && feof(STDIN)) {
+                exit(0);
+            }
+        } elseif ($stream === $server) {
+            $conn = @stream_socket_accept($server, 5);
+
+            // The hello can come with the end of the handshake, where the select does not see
+            // it: answer it now. A client sends nothing more until it has the reply.
+            if ($conn !== false && serve($conn)) {
+                $conns[(int) $conn] = $conn;
+            }
+        } elseif (!serve($stream)) {
+            unset($conns[(int) $stream]);
+            fclose($stream);
+        }
+    }
+}

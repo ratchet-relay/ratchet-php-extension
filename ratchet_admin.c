@@ -694,7 +694,7 @@ ZEND_METHOD(RatchetRelay_Admin_Topics, create)
 
 	snprintf(what, sizeof(what), "create topic %s", ZSTR_VAL(name));
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	if (!ratchet_client_finish(client, rc, what, 0)) {
 		RETURN_THROWS();
 	}
 
@@ -705,7 +705,7 @@ ZEND_METHOD(RatchetRelay_Admin_Topics, create)
 	rc = rrc_topic_list(conn, ZSTR_VAL(name), &topics, &count);
 	snprintf(what, sizeof(what), "read topic %s after its create", ZSTR_VAL(name));
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	if (!ratchet_client_finish(client, rc, what, 0)) {
 		RETURN_THROWS();
 	}
 
@@ -739,7 +739,7 @@ static bool topics_read(zval *this, const char *pattern, rrc_topic_info_t **topi
 
 	snprintf(what, sizeof(what), "list topics %s", pattern != NULL ? pattern : "*");
 
-	return ratchet_client_finish(client, rc, what, false);
+	return ratchet_client_finish(client, rc, what, 0);
 }
 
 ZEND_METHOD(RatchetRelay_Admin_Topics, get)
@@ -861,7 +861,9 @@ static void topics_alter(INTERNAL_FUNCTION_PARAMETERS, bool dry_run)
 	snprintf(what, sizeof(what), "%s topic %s", dry_run ? "preview the change of" : "alter",
 	         Z_STRVAL_P(name));
 
-	if (!ratchet_client_finish(client, rc, what, true)) {
+	/* A dry run is answered by the group of the topic, a change by the leader of the cluster. */
+	if (!ratchet_client_finish(client, rc, what,
+	                           RATCHET_FINISH_STALE | (dry_run ? RATCHET_FINISH_MOVE_ON_BUSY : 0))) {
 		RETURN_THROWS();
 	}
 
@@ -920,7 +922,8 @@ static void topics_drop(INTERNAL_FUNCTION_PARAMETERS, bool dry_run)
 	snprintf(what, sizeof(what), "%s topic %s", dry_run ? "preview the drop of" : "drop",
 	         ZSTR_VAL(name));
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	/* A dry run is answered by the group of the topic, a drop by the leader of the cluster. */
+	if (!ratchet_client_finish(client, rc, what, dry_run ? RATCHET_FINISH_MOVE_ON_BUSY : 0)) {
 		RETURN_THROWS();
 	}
 
@@ -1003,7 +1006,7 @@ static void topics_extensions(INTERNAL_FUNCTION_PARAMETERS, bool dry_run)
 	snprintf(what, sizeof(what), "%s the extensions of topic %s",
 	         dry_run ? "preview the change of" : "change", Z_STRVAL_P(name));
 
-	if (!ratchet_client_finish(client, rc, what, true)) {
+	if (!ratchet_client_finish(client, rc, what, RATCHET_FINISH_STALE)) {
 		RETURN_THROWS();
 	}
 
@@ -1055,7 +1058,7 @@ ZEND_METHOD(RatchetRelay_Admin_Topics, sample)
 
 	snprintf(what, sizeof(what), "sample topic %s", ZSTR_VAL(name));
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	if (!ratchet_client_finish(client, rc, what, RATCHET_FINISH_MOVE_ON_BUSY)) {
 		RETURN_THROWS();
 	}
 
@@ -1248,7 +1251,7 @@ ZEND_METHOD(RatchetRelay_Admin_Acls, list)
 	rrc_status_t rc =
 	    rrc_acl_list(conn, principal != NULL ? ZSTR_VAL(principal) : NULL, &rules, &count, &version);
 
-	if (!ratchet_client_finish(client, rc, "list the ACL rules", false)) {
+	if (!ratchet_client_finish(client, rc, "list the ACL rules", 0)) {
 		RETURN_THROWS();
 	}
 
@@ -1326,7 +1329,7 @@ ZEND_METHOD(RatchetRelay_Admin_Acls, change)
 
 	efree(rows);
 
-	if (!ratchet_client_finish(client, rc, "change the ACL rules", true)) {
+	if (!ratchet_client_finish(client, rc, "change the ACL rules", RATCHET_FINISH_STALE)) {
 		RETURN_THROWS();
 	}
 
@@ -1386,7 +1389,7 @@ ZEND_METHOD(RatchetRelay_Admin_Extensions, call)
 	snprintf(what, sizeof(what), "call %s %s%s%s", ZSTR_VAL(extension), ZSTR_VAL(op),
 	         topic != NULL ? " on topic " : "", topic != NULL ? ZSTR_VAL(topic) : "");
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	if (!ratchet_client_finish(client, rc, what, 0)) {
 		RETURN_THROWS();
 	}
 

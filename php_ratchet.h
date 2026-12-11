@@ -160,12 +160,18 @@ bool ratchet_client_check_open(zend_object *client);
  */
 rrc_conn_t *ratchet_client_acquire(zend_object *client);
 
+/* The flags of ratchet_client_finish. */
+#define RATCHET_FINISH_STALE 1u /* TOPIC_VERSION and ACL_VERSION throw a StaleVersionException */
+#define RATCHET_FINISH_MOVE_ON_BUSY 2u /* BUSY: the next request goes to another node */
+
 /*
  * The end of a request on the connection of ratchet_client_acquire. True for RRC_OK. Else it
- * throws for the status (what says what failed) and returns false. With stale, the server errors
- * TOPIC_VERSION and ACL_VERSION throw a StaleVersionException.
+ * throws for the status (what says what failed) and returns false. flags is 0 or a sum of
+ * RATCHET_FINISH_*. RATCHET_FINISH_MOVE_ON_BUSY is for a request that the group of the topic
+ * answers: a node that does not have that group open answers BUSY until an admin repairs it.
  */
-bool ratchet_client_finish(zend_object *client, rrc_status_t rc, const char *what, bool stale);
+bool ratchet_client_finish(zend_object *client, rrc_status_t rc, const char *what,
+                           unsigned flags);
 
 /*
  * The options of a new connection with the files and the timeouts of a Client object, to the node
@@ -175,7 +181,8 @@ void ratchet_client_options(zend_object *client, const rrc_conn_t *conn, rrc_opt
 
 /*
  * The constructor of a result value: one argument per property, in the order the class declares
- * them. The types of the properties check the arguments.
+ * them. An argument left out takes its default from the stub. The types of the properties check
+ * the arguments.
  */
 void ratchet_value_construct(INTERNAL_FUNCTION_PARAMETERS);
 
