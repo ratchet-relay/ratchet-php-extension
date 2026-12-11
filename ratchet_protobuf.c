@@ -330,7 +330,7 @@ static bool pb_call(zval *this, const char *op, const zend_string *topic, const 
 
 	snprintf(what, sizeof(what), PB_EXT " %s on topic %s", op, ZSTR_VAL(topic));
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	if (!ratchet_client_finish(client, rc, what, 0)) {
 		return false;
 	}
 

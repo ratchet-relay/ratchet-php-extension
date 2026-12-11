@@ -20,13 +20,14 @@
 
 _Static_assert(RRC_HEALTH_OK == 0 && RRC_HEALTH_DEGRADED == 1 && RRC_HEALTH_UNHEALTHY == 2,
                "state_cases is in value order");
-_Static_assert(RRC_HEALTH_EXT_MISSING == 1 && RRC_HEALTH_APPLY_STOPPED == 2,
+_Static_assert(RRC_HEALTH_EXT_MISSING == 1 && RRC_HEALTH_APPLY_STOPPED == 2 &&
+                   RRC_HEALTH_GROUP_NOT_OPEN == 4,
                "reason_cases is in bit order");
 
 static const char *const state_cases[] = {"Ok", "Degraded", "Unhealthy"};
-static const char *const reason_cases[] = {"ExtensionMissing", "ApplyStopped"};
+static const char *const reason_cases[] = {"ExtensionMissing", "ApplyStopped", "GroupNotOpen"};
 
-#define REASON_COUNT 2u
+#define REASON_COUNT 3u
 #define REASON_KNOWN ((1u << REASON_COUNT) - 1u)
 
 /* Property helpers. The classes are final and have no parent, so the class is the scope. */
@@ -191,6 +192,8 @@ static void node_info_new(zval *rv, const rrc_node_t *n)
 	} else {
 		SET_LONG(rv, "healthReportAgeMs", n->report_age_ms);
 	}
+
+	SET_BOOL(rv, "groupNotOpen", n->group_not_open);
 }
 
 static void node_list_new(zval *rv, const rrc_node_t *nodes, size_t count)
@@ -238,7 +241,7 @@ ZEND_METHOD(RatchetRelay_Cluster_Cluster, health)
 	size_t count = 0;
 	rrc_status_t rc = rrc_node_list(conn, &nodes, &count);
 
-	if (!ratchet_client_finish(client, rc, "list the nodes", false)) {
+	if (!ratchet_client_finish(client, rc, "list the nodes", 0)) {
 		RETURN_THROWS();
 	}
 
@@ -279,7 +282,7 @@ static void nodes_list(INTERNAL_FUNCTION_PARAMETERS)
 	size_t count = 0;
 	rrc_status_t rc = rrc_node_list(conn, &nodes, &count);
 
-	if (!ratchet_client_finish(client, rc, "list the nodes", false)) {
+	if (!ratchet_client_finish(client, rc, "list the nodes", 0)) {
 		RETURN_THROWS();
 	}
 
@@ -344,7 +347,7 @@ static void nodes_health(INTERNAL_FUNCTION_PARAMETERS)
 
 	rrc_status_t rc = rrc_health(conn, &state, &reasons);
 
-	if (!ratchet_client_finish(client, rc, "read the health of the node", false)) {
+	if (!ratchet_client_finish(client, rc, "read the health of the node", 0)) {
 		RETURN_THROWS();
 	}
 
@@ -369,7 +372,7 @@ static bool node_wait(zend_object *client, rrc_conn_t *conn, int32_t id, int wan
 		size_t count = 0;
 		rrc_status_t rc = rrc_node_list(conn, &nodes, &count);
 
-		if (!ratchet_client_finish(client, rc, what, false)) {
+		if (!ratchet_client_finish(client, rc, what, 0)) {
 			return false;
 		}
 
@@ -471,7 +474,7 @@ static void nodes_add(INTERNAL_FUNCTION_PARAMETERS, zval *node, bool read_only, 
 		RETURN_THROWS();
 	}
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	if (!ratchet_client_finish(client, rc, what, 0)) {
 		RETURN_THROWS();
 	}
 
@@ -479,7 +482,7 @@ static void nodes_add(INTERNAL_FUNCTION_PARAMETERS, zval *node, bool read_only, 
 
 	rc = rrc_node_add(conn, ZSTR_VAL(host), (uint16_t) port, read_only, &id);
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	if (!ratchet_client_finish(client, rc, what, 0)) {
 		RETURN_THROWS();
 	}
 
@@ -563,7 +566,7 @@ static void nodes_change(INTERNAL_FUNCTION_PARAMETERS, bool remove)
 	snprintf(what, sizeof(what), "%s node %s:%u", remove ? "remove" : "promote", ZSTR_VAL(host),
 	         (unsigned) port);
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	if (!ratchet_client_finish(client, rc, what, 0)) {
 		RETURN_THROWS();
 	}
 
@@ -660,7 +663,7 @@ static void groups_list(INTERNAL_FUNCTION_PARAMETERS)
 	size_t count = 0;
 	rrc_status_t rc = rrc_group_list(conn, &groups, &count);
 
-	if (!ratchet_client_finish(client, rc, "list the data groups", false)) {
+	if (!ratchet_client_finish(client, rc, "list the data groups", 0)) {
 		RETURN_THROWS();
 	}
 
@@ -713,7 +716,7 @@ ZEND_METHOD(RatchetRelay_Cluster_DataGroups, transferLeader)
 
 	snprintf(what, sizeof(what), "transfer the leader of group %s", ZSTR_VAL(group));
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	if (!ratchet_client_finish(client, rc, what, 0)) {
 		RETURN_THROWS();
 	}
 
@@ -731,7 +734,7 @@ ZEND_METHOD(RatchetRelay_Cluster_DataGroups, transferLeader)
 		RETURN_THROWS();
 	}
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	if (!ratchet_client_finish(client, rc, what, 0)) {
 		RETURN_THROWS();
 	}
 
@@ -781,7 +784,7 @@ ZEND_METHOD(RatchetRelay_Cluster_DataGroups, transferLeader)
 
 	rc = rrc_group_list(conn, &groups, &count);
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	if (!ratchet_client_finish(client, rc, what, 0)) {
 		RETURN_THROWS();
 	}
 
@@ -934,7 +937,7 @@ static void settings_get(INTERNAL_FUNCTION_PARAMETERS)
 	rrc_cluster_settings_t s = {0};
 	rrc_status_t rc = rrc_cluster_settings(conn, &s);
 
-	if (!ratchet_client_finish(client, rc, "read the cluster settings", false)) {
+	if (!ratchet_client_finish(client, rc, "read the cluster settings", 0)) {
 		RETURN_THROWS();
 	}
 
@@ -975,7 +978,7 @@ static void settings_set(INTERNAL_FUNCTION_PARAMETERS, uint32_t i)
 
 	snprintf(what, sizeof(what), "set %s to " ZEND_LONG_FMT, r->name, value);
 
-	if (!ratchet_client_finish(client, rc, what, false)) {
+	if (!ratchet_client_finish(client, rc, what, 0)) {
 		RETURN_THROWS();
 	}
 
@@ -986,7 +989,7 @@ static void settings_set(INTERNAL_FUNCTION_PARAMETERS, uint32_t i)
 
 		rc = rrc_cluster_settings(conn, &s);
 
-		if (!ratchet_client_finish(client, rc, what, false)) {
+		if (!ratchet_client_finish(client, rc, what, 0)) {
 			RETURN_THROWS();
 		}
 
@@ -1495,6 +1498,7 @@ RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeInfo, isReadOnly, "readOnly")
 RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeInfo, isAnsweringNode, "answeringNode")
 RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeInfo, health, "health")
 RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeInfo, healthReportAgeMs, "healthReportAgeMs")
+RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeInfo, isGroupNotOpen, "groupNotOpen")
 
 RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeHealth, state, "state")
 RATCHET_ACCESSOR(RatchetRelay_Cluster_NodeHealth, reasons, "reasons")

@@ -1,5 +1,5 @@
 /* This is a generated file, edit ratchet.stub.php instead.
- * Stub hash: 67ba3358cb12b16ff4b30b01c241258cb8ae62e5 */
+ * Stub hash: a068349268ee9a659f9d74ba32ab04d95c94ce86 */
 
 #include "zend_enum.h"
 
@@ -589,6 +589,7 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Cluster_NodeInfo___construct, 
 	ZEND_ARG_TYPE_INFO(0, answeringNode, _IS_BOOL, 0)
 	ZEND_ARG_OBJ_INFO(0, health, RatchetRelay\\Cluster\\\116odeHealth, 0)
 	ZEND_ARG_TYPE_INFO(0, healthReportAgeMs, IS_LONG, 1)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, groupNotOpen, _IS_BOOL, 0, "false")
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Cluster_NodeInfo_id arginfo_class_RatchetRelay_NodeAddress_port
@@ -606,6 +607,8 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_NodeIn
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Cluster_NodeInfo_healthReportAgeMs arginfo_class_RatchetRelay_Admin_TopicOptions_partitions
+
+#define arginfo_class_RatchetRelay_Cluster_NodeInfo_isGroupNotOpen arginfo_class_RatchetRelay_Admin_TopicOptions_isNewGroup
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Cluster_NodeHealth___construct, 0, 0, 3)
 	ZEND_ARG_OBJ_INFO(0, state, RatchetRelay\\Cluster\\HealthState, 0)
@@ -1194,6 +1197,7 @@ ZEND_METHOD(RatchetRelay_Cluster_NodeInfo, isReadOnly);
 ZEND_METHOD(RatchetRelay_Cluster_NodeInfo, isAnsweringNode);
 ZEND_METHOD(RatchetRelay_Cluster_NodeInfo, health);
 ZEND_METHOD(RatchetRelay_Cluster_NodeInfo, healthReportAgeMs);
+ZEND_METHOD(RatchetRelay_Cluster_NodeInfo, isGroupNotOpen);
 ZEND_METHOD(RatchetRelay_Cluster_NodeHealth, __construct);
 ZEND_METHOD(RatchetRelay_Cluster_NodeHealth, state);
 ZEND_METHOD(RatchetRelay_Cluster_NodeHealth, reasons);
@@ -1769,6 +1773,7 @@ static const zend_function_entry class_RatchetRelay_Cluster_NodeInfo_methods[] =
 	ZEND_ME(RatchetRelay_Cluster_NodeInfo, isAnsweringNode, arginfo_class_RatchetRelay_Cluster_NodeInfo_isAnsweringNode, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Cluster_NodeInfo, health, arginfo_class_RatchetRelay_Cluster_NodeInfo_health, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Cluster_NodeInfo, healthReportAgeMs, arginfo_class_RatchetRelay_Cluster_NodeInfo_healthReportAgeMs, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Cluster_NodeInfo, isGroupNotOpen, arginfo_class_RatchetRelay_Cluster_NodeInfo_isGroupNotOpen, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -3241,6 +3246,12 @@ static zend_class_entry *register_class_RatchetRelay_Cluster_NodeInfo(void)
 	zend_declare_typed_property(class_entry, property_healthReportAgeMs_name, &property_healthReportAgeMs_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG|MAY_BE_NULL));
 	zend_string_release_ex(property_healthReportAgeMs_name, true);
 
+	zval property_groupNotOpen_default_value;
+	ZVAL_UNDEF(&property_groupNotOpen_default_value);
+	zend_string *property_groupNotOpen_name = zend_string_init("groupNotOpen", sizeof("groupNotOpen") - 1, true);
+	zend_declare_typed_property(class_entry, property_groupNotOpen_name, &property_groupNotOpen_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_BOOL));
+	zend_string_release_ex(property_groupNotOpen_name, true);
+
 	return class_entry;
 }
 
@@ -3300,6 +3311,8 @@ static zend_class_entry *register_class_RatchetRelay_Cluster_HealthReason(void)
 	zend_enum_add_case_cstr(class_entry, "ExtensionMissing", NULL);
 
 	zend_enum_add_case_cstr(class_entry, "ApplyStopped", NULL);
+
+	zend_enum_add_case_cstr(class_entry, "GroupNotOpen", NULL);
 
 	return class_entry;
 }
