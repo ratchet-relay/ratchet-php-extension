@@ -14,7 +14,7 @@
 # The pull request merges by itself: each run turns auto-merge on, so it enters the merge queue when
 # its required check passes. A bump that needs work in the extension stays open: the "client
 # changes" check of CI fails until .github/client-changes.reviewed moves, in a pull request of its
-# own. A bump over a rewritten server history is left for a person to merge.
+# own. A server entry marked plain "Impact: none." does not hold a bump back. A bump over a rewritten server history is left for a person to merge.
 #
 # A failure of this workflow itself (before any pull request exists, so no check reports it) opens
 # an issue labelled server-bump in this repo: "report" runs after "bump" with only issues: write.
@@ -120,7 +120,7 @@ jobs:
               | "- `\(.sha[0:7])` \($title)"' <<< "$compare")
             # The extension is built on this header: a change to it is the one to read.
             if jq -e '.files[]? | select(.filename == "include/ratchet/client/rr_client.h")' <<< "$compare" > /dev/null; then
-              changes='**`rr_client.h` changed**: this merges by itself unless `CLIENT-CHANGES.md` has an entry newer than `.github/client-changes.reviewed`; then the client changes check fails until the extension work is done. Check `RATCHET_RRC_MIN_MINOR` in `config.m4` with that work.'
+              changes='**`rr_client.h` changed**: this merges by itself unless `CLIENT-CHANGES.md` has an entry newer than `.github/client-changes.reviewed` that is not marked plain `Impact: none.`; then the client changes check fails until the extension work is done. Check `RATCHET_RRC_MIN_MINOR` in `config.m4` with that work.'
             else
               changes='`rr_client.h` did not change.'
             fi
