@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in the PHP extension does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste keys, certificates with their keys, or message payloads here. A security
+        problem goes to the private report form, not a public issue.
+  - type: input
+    id: version
+    attributes:
+      label: Extension version
+      description: The output of `php --ri ratchet`, or the commit you built.
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Ratchet Server version
+      description: The output of `rrd --version`, and the server commit `librr_client` was built from if it differs.
+      placeholder: rrd 0.1.0-rc.1
+    validations:
+      required: true
+  - type: input
+    id: php
+    attributes:
+      label: PHP version and build
+      description: The first line of `php -v`, which says whether PHP is thread-safe (ZTS) or not.
+      placeholder: PHP 8.4.15 (cli) (NTS)
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: OS, architecture and SAPI
+      placeholder: Debian 13, amd64, php-fpm
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How the extension was built
+      options:
+        - phpize and ./configure
+        - PIE
+        - Other (say below)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest PHP script that shows it.
+      render: php
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Exception, warnings and log lines
+      description: The exception class and message, PHP warnings, and server log lines if they matter.
+      render: text
