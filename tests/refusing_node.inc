@@ -10,7 +10,8 @@
  * MODE "hello" refuses the hello too, with CODE. MODE "silent" answers the hello and pings, and
  * never answers a request. MODE "seek" opens any subscription, refuses the first COUNT seeks of
  * all connections with CODE (every one when COUNT is left out) and takes the ones after, ignores
- * acks, and prints "refused" or "moved" on a line for each seek.
+ * acks, and prints "refused" or "moved" on a line for each seek. MODE "health" answers HEALTH with
+ * the state Degraded and the reason bits COUNT, and refuses other requests with CODE.
  *
  * It prints its port on a line of its own, then serves until its standard input closes.
  */
@@ -23,6 +24,8 @@ const FRAME_SUBSCRIBE_OK = 38;
 const FRAME_ACK = 41;
 const FRAME_SEEK = 42;
 const FRAME_SEEK_OK = 43;
+const FRAME_HEALTH = 57;
+const FRAME_HEALTH_OK = 58;
 const FRAME_PING = 44;
 const FRAME_PONG = 45;
 
@@ -78,6 +81,14 @@ function serve($conn): bool
         return true;
     }
 
+    if (MODE === 'health' && $type === FRAME_HEALTH) {
+        // request id, state (1: degraded), reserved (3), reasons
+        $reply = frame(FRAME_HEALTH_OK, pack('VCCvV', unpack('V', $body)[1], 1, 0, 0,
+            HEALTH_REASONS));
+
+        return fwrite($conn, $reply) === strlen($reply);
+    }
+
     if (MODE === 'seek' && $type === FRAME_ACK) {
         return true;
     }
@@ -119,6 +130,7 @@ function serve($conn): bool
 define('ERROR_CODE', (int) ($argv[3] ?? 6));
 define('MODE', $argv[4] ?? '');
 define('SEEK_REFUSALS', (int) ($argv[5] ?? -1));
+define('HEALTH_REASONS', (int) ($argv[5] ?? 0));
 
 $seeks = 0;
 $generation = 1;

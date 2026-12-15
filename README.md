@@ -227,6 +227,10 @@ A node's health is `Ok`, `Degraded`, `Unhealthy` or `Unknown`. `Degraded` does n
 the reason `GroupNotOpen`, a data group that lists the node is not open on it, and the node serves
 its other groups. `$cluster->groups()->list()` shows which group: the group is degraded, and
 `isGroupNotOpen()` is true on that member.
+With the reason `LogFull`, the log of a data group on the node found its disk full: the node is
+`Degraded`, hands the lead of that group to another node, and answers writes to it with `Busy`
+until space is freed in its `txlog_dir`, then resumes by itself. A node older than ratchet-server
+1897c7c never reports it.
 
 A change (adding, promoting or removing a node, a setting, a leader transfer) returns when the
 cluster shows it, and waits up to `$timeoutMs` for that, 60 seconds unless you say otherwise. When
@@ -355,7 +359,8 @@ $topic = retry(fn() => $admin->topics()->create('orders'));
 
 A node can also stay busy for one group: a node that should serve the group of a topic, but does
 not have that group open and has no other node to send the request to, answers `Busy` until an
-admin repairs it. So after `Busy` on `send()`, `sample()`, `previewUpdate()` or `previewDelete()`,
+admin repairs it. A node whose log disk is full (the health reason `LogFull`) answers writes to
+that group with `Busy` until space is freed. So after `Busy` on `send()`, `sample()`, `previewUpdate()` or `previewDelete()`,
 the client closes its connection, and the next request connects again, starting at the node after
 that one in the list of nodes. A retry like the one above then reaches another node. `Stopping`
 does the same after any request. Give the client more than one node, so that it has another one
