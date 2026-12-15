@@ -450,7 +450,8 @@ typedef struct ratchet_subscription {
 	 * the next.
 	 */
 	uint32_t opens;
-	zend_hrtime_t opened_at; /* when consumer was opened */
+	int reconnects;          /* rrc_consumer_reconnects of consumer when last read */
+	zend_hrtime_t opened_at; /* when consumer was opened, or the library last reconnected it */
 	bool active;             /* consumer delivered a batch or took a seek: it is the active one */
 	bool closed;
 	bool ended;   /* the server ended it for good, with end_code */
@@ -665,6 +666,7 @@ static sub_pass_t sub_pass(ratchet_subscription_t *s, rrc_status_t *rc_out, int 
 			d->first_node = i;
 			s->pid = getpid();
 			s->opens++;
+			s->reconnects = 0;
 			s->opened_at = zend_hrtime();
 			s->active = false;
 			/* Only the first open starts where the options say: a reopen never skips. */
@@ -1097,6 +1099,19 @@ ZEND_METHOD(RatchetRelay_Messaging_Subscription, take)
 
 		rrc_batch_t batch;
 		rrc_status_t rc = rrc_consumer_next(s->consumer, wait, &batch);
+		int reconnects = rrc_consumer_reconnects(s->consumer);
+
+		/*
+		 * The library reconnected the consumer by itself, inside this call: on the server it is a
+		 * new consumer, as after an open here. Its batches from before ack nothing, and it is not
+		 * the active one until it shows it.
+		 */
+		if (reconnects != s->reconnects) {
+			s->reconnects = reconnects;
+			s->opens++;
+			s->opened_at = zend_hrtime();
+			s->active = false;
+		}
 
 		if (rc == RRC_OK && batch.count > 0) {
 			s->active = true;
