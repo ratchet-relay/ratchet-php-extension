@@ -68,12 +68,12 @@ pie install 'ratchetrelay/ratchet-client:*@dev' --with-ratchet=/path/to/ratchet-
 
 PIE does not install `librr_client` or `librr_protobuf`.
 
-The extension needs a ratchet-server at least as new as these commits, which the version of
-`librr_client` does not show yet, so the build cannot check them:
+The extension needs a ratchet-server at least as new as these commits. The version of
+`librr_client` does not show them yet:
 
-- `librr_client` at [7f8e24b](https://github.com/ratchet-relay/ratchet-server/commit/7f8e24b) or
-  later. With an older library, a subscription crashes the process when a node refuses its hello,
-  as a node that stops does in a rolling restart.
+- `librr_client` at [b7d21a5](https://github.com/ratchet-relay/ratchet-server/commit/b7d21a5) or
+  later, where a consumer reconnects by itself. `./configure` stops with an error for an older
+  library.
 - `rrd` at [9fe9e03](https://github.com/ratchet-relay/ratchet-server/commit/9fe9e03) or later for
   `Delivery::isRedelivered()`. An older server never sets the flag, so it is always false.
 

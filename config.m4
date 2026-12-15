@@ -101,10 +101,11 @@ if test "$PHP_RATCHET" != "no"; then
     [AC_MSG_ERROR([librr_client in $RATCHET_LIBDIR does not link (no rrc_connect). Check that it was built for this architecture.])],
     [-L$RATCHET_LIBDIR])
 
-  dnl The consumer came without a new version of the header: look for it.
-  PHP_CHECK_LIBRARY([rr_client], [rrc_consumer_open],
+  dnl The consumer, and its reconnect count (ratchet-server b7d21a5), came without a new version
+  dnl of the header: look for the newest symbol the extension uses.
+  PHP_CHECK_LIBRARY([rr_client], [rrc_consumer_reconnects],
     [],
-    [AC_MSG_ERROR([librr_client in $RATCHET_LIBDIR has no consumer (rrc_consumer_open): build a newer ratchet-server])],
+    [AC_MSG_ERROR([librr_client in $RATCHET_LIBDIR is too old: it has no rrc_consumer_reconnects. Build ratchet-server b7d21a5 or later])],
     [-L$RATCHET_LIBDIR])
 
   dnl The classes that use librr_protobuf are built only when asked for: without them the

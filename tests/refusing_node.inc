@@ -11,7 +11,10 @@
  * never answers a request. MODE "seek" opens any subscription, refuses the first COUNT seeks of
  * all connections with CODE (every one when COUNT is left out) and takes the ones after, ignores
  * acks, and prints "refused" or "moved" on a line for each seek. MODE "health" answers HEALTH with
- * the state Degraded and the reason bits COUNT, and refuses other requests with CODE.
+ * the state Degraded and the reason bits COUNT, and refuses other requests with CODE. MODE
+ * "reseek" is MODE "seek" where the first seek is taken and its connection then closed, the second
+ * is refused with CODE and the ones after are taken; it prints "subscribed" for each subscribe and
+ * "moved, dropped", "refused" or "moved" for each seek.
  *
  * It prints its port on a line of its own, then serves until its standard input closes.
  */
@@ -89,11 +92,30 @@ function serve($conn): bool
         return fwrite($conn, $reply) === strlen($reply);
     }
 
-    if (MODE === 'seek' && $type === FRAME_ACK) {
+    if (MODE === 'reseek' && $type === FRAME_SEEK) {
+        $n = $GLOBALS['seeks']++;
+        $id = unpack('V', $body)[1];
+
+        echo [0 => "moved, dropped\n", 1 => "refused\n"][$n] ?? "moved\n";
+        fflush(STDOUT);
+
+        $reply = $n === 1 ? frame(FRAME_ERROR, pack('Vvv', $id, ERROR_CODE, 0))
+            : frame(FRAME_SEEK_OK, pack('VVP', $id, ++$GLOBALS['generation'], 0));
+
+        // After the first seek the connection closes: the client reconnects by itself.
+        return fwrite($conn, $reply) === strlen($reply) && $n !== 0;
+    }
+
+    if (MODE === 'reseek' && $type === FRAME_SUBSCRIBE) {
+        echo "subscribed\n";
+        fflush(STDOUT);
+    }
+
+    if ((MODE === 'seek' || MODE === 'reseek') && $type === FRAME_ACK) {
         return true;
     }
 
-    if (MODE === 'seek' && $type === FRAME_SUBSCRIBE) {
+    if ((MODE === 'seek' || MODE === 'reseek') && $type === FRAME_SUBSCRIBE) {
         // request id, subscription id, generation, cursor, batch max messages, batch max bytes,
         // flags, reserved
         $reply = frame(FRAME_SUBSCRIBE_OK, pack('VVVPVVvv', unpack('V', $body)[1], 1,
