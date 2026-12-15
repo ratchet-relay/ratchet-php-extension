@@ -329,7 +329,7 @@ static void nodes_health(INTERNAL_FUNCTION_PARAMETERS)
 		opts.host = ZSTR_VAL(host);
 		opts.port = (uint16_t) port;
 
-		rrc_status_t rc = rrc_connect(&opts, &own);
+		rrc_status_t rc = rrc_connect_ex(&opts, &own, &server_error);
 
 		if (rc == RRC_OK) {
 			rc = rrc_health(own, &state, &reasons);
@@ -1344,12 +1344,14 @@ ZEND_METHOD(RatchetRelay_Cluster_ClusterFounder, found)
 
 		o.host = nodes[i].host;
 		o.port = nodes[i].port;
-		rc = rrc_connect(&o, &conns[i]);
+		int server_error = RRC_SRV_NONE;
+
+		rc = rrc_connect_ex(&o, &conns[i], &server_error);
 
 		if (rc != RRC_OK) {
 			conns[i] = NULL;
 			close_all(conns, count);
-			throw_node(rc, RRC_SRV_NONE, "connect to", &nodes[i], ": no node was changed");
+			throw_node(rc, server_error, "connect to", &nodes[i], ": no node was changed");
 			RETURN_THROWS();
 		}
 	}

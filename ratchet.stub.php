@@ -87,9 +87,9 @@ namespace RatchetRelay {
      * ServerException::isRetryable() tells which refusals are safe to send again.
      *
      * A persistent client keeps its connection in the PHP process when the object goes away, and
-     * the next client with the same nodes, TLS files and server identity takes it over. Before a
-     * connection is used again the extension answers the pings that wait on it, and connects again
-     * when the server has closed it.
+     * the next client with the same nodes, TLS files, server identity and maxRedirects takes it
+     * over, with its own timeout. Before a connection is used again the extension answers the
+     * pings that wait on it, and connects again when the server has closed it.
      *
      *     $client = new Client(
      *         nodes: ['node1.example.org:7443'],
@@ -121,7 +121,9 @@ namespace RatchetRelay {
          * @throws Exception\ConnectionException when no node can be reached
          * @throws Exception\TlsException when the TLS files cannot be read, the handshake fails,
          *         or a node does not present the server identity
-         * @throws Exception\ServerException when the server refuses the client
+         * @throws Exception\ServerException when every node that answered refused the
+         *         connection; the code is that of the last one: Stopping (the node stops) or
+         *         NotAccepting (it has as many clients as it takes), both retryable
          */
         public function __construct(
             array $nodes,
