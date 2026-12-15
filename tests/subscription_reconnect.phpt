@@ -118,7 +118,7 @@ $relay->stop();
 $noLeader->stop();
 $busy->stop();
 $stopping->stop();
-$admin->admin()->topics()->delete($topic);
+ratchet_test_busy(fn() => $admin->admin()->topics()->delete($topic));
 ?>
 --EXPECT--
 no batch

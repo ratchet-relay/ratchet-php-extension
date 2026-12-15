@@ -117,7 +117,7 @@ $client->send($topic, ratchet_test_message('g'));
 show($sub->take(5000));
 $sub->close();
 
-$client->admin()->topics()->delete($topic);
+ratchet_test_busy(fn() => $client->admin()->topics()->delete($topic));
 ?>
 --EXPECT--
 take

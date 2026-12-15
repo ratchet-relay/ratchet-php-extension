@@ -50,7 +50,7 @@ show($sub->take(5000));
 $sub->close();
 
 $relay->stop();
-$admin->admin()->topics()->delete($topic);
+ratchet_test_busy(fn() => $admin->admin()->topics()->delete($topic));
 ?>
 --EXPECT--
 a lost connection

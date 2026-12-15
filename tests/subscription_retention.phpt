@@ -67,7 +67,7 @@ $sub = $client->subscribe($topic, 'behind');
 var_dump($sub->take(5000)->deliveries()[0]->sequence() === $first);
 $sub->close();
 
-$client->admin()->topics()->delete($topic);
+ratchet_test_busy(fn() => $client->admin()->topics()->delete($topic));
 ?>
 --EXPECT--
 the place of the name was deleted

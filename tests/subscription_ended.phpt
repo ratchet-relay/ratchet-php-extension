@@ -74,7 +74,7 @@ attempt(fn() => $sub->take(0));
 echo "a subscribe without the right is refused\n";
 attempt(fn() => $reader->subscribe($topic, 'denied'));
 
-$admin->admin()->topics()->delete($topic);
+ratchet_test_busy(fn() => $admin->admin()->topics()->delete($topic));
 ?>
 --EXPECT--
 the topic is dropped

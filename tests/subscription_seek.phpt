@@ -90,7 +90,7 @@ $sub = $client->subscribe($topic, 'seek');
 show($sub->take(5000));
 $sub->close();
 
-$client->admin()->topics()->delete($topic);
+ratchet_test_busy(fn() => $client->admin()->topics()->delete($topic));
 ?>
 --EXPECT--
 1=a 2=b 3=c 4=d 5=e
