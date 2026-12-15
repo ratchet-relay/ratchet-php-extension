@@ -1,5 +1,5 @@
 /* This is a generated file, edit ratchet.stub.php instead.
- * Stub hash: 0558c5dd4175f2bcee410a087f496d9698caac2a */
+ * Stub hash: ddab8f53851769c81be2cf0ec2517551f6340624 */
 
 #include "zend_enum.h"
 
@@ -3605,6 +3605,8 @@ static zend_class_entry *register_class_RatchetRelay_Cluster_HealthReason(void)
 	zend_enum_add_case_cstr(class_entry, "GroupNotOpen", NULL);
 
 	zend_enum_add_case_cstr(class_entry, "ClusterHeldOut", NULL);
+
+	zend_enum_add_case_cstr(class_entry, "LogFull", NULL);
 
 	return class_entry;
 }

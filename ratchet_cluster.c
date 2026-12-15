@@ -21,14 +21,15 @@
 _Static_assert(RRC_HEALTH_OK == 0 && RRC_HEALTH_DEGRADED == 1 && RRC_HEALTH_UNHEALTHY == 2,
                "state_cases is in value order");
 _Static_assert(RRC_HEALTH_EXT_MISSING == 1 && RRC_HEALTH_APPLY_STOPPED == 2 &&
-                   RRC_HEALTH_GROUP_NOT_OPEN == 4 && RRC_HEALTH_CLUSTER_HELD_OUT == 8,
+                   RRC_HEALTH_GROUP_NOT_OPEN == 4 && RRC_HEALTH_CLUSTER_HELD_OUT == 8 &&
+                   RRC_HEALTH_LOG_FULL == 16,
                "reason_cases is in bit order");
 
 static const char *const state_cases[] = {"Ok", "Degraded", "Unhealthy"};
 static const char *const reason_cases[] = {"ExtensionMissing", "ApplyStopped", "GroupNotOpen",
-                                           "ClusterHeldOut"};
+                                           "ClusterHeldOut", "LogFull"};
 
-#define REASON_COUNT 4u
+#define REASON_COUNT 5u
 #define REASON_KNOWN ((1u << REASON_COUNT) - 1u)
 
 /* Property helpers. The classes are final and have no parent, so the class is the scope. */

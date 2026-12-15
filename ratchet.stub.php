@@ -1967,6 +1967,14 @@ namespace RatchetRelay\Cluster {
          * wipe its data folder and add it again.
          */
         case ClusterHeldOut;
+
+        /**
+         * The log of a data group on the node found its disk full. The node is Degraded. It does
+         * not lead that group, and answers a write to it with Busy until space is freed in its
+         * txlog_dir. It then resumes by itself, with no restart. Needs ratchet-server 1897c7c or
+         * later: an older node never reports it.
+         */
+        case LogFull;
     }
 
     /**
