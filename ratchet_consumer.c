@@ -610,14 +610,8 @@ static void sub_move_on(ratchet_subscription_t *s)
 }
 
 /*
- * Open a consumer on one node.
- *
- * librr_client at a88d115 reads a connection it does not have when a node refuses the hello
- * (STOPPING, NOT_ACCEPTING) and server_error is not NULL: rrc_consumer_open in
- * client_consumer.c. So the open passes NULL, and only a refusal is looked at again. A plain
- * connect tells a refused hello and its code; when the hello is taken, the subscribe was refused,
- * and a second open learns its code. A node that starts to refuse the hello between the two can
- * still crash the second open: the window is one connect, and only after a refusal.
+ * Open a consumer on one node. *server_error is the code of a refusal, of the hello (STOPPING,
+ * NOT_ACCEPTING) or of the subscribe.
  */
 static rrc_status_t sub_open_node(ratchet_subscription_t *s, uint32_t i, int *server_error)
 {
@@ -634,23 +628,6 @@ static rrc_status_t sub_open_node(ratchet_subscription_t *s, uint32_t i, int *se
 	opts.max_redirects = d->max_redirects;
 
 	*server_error = RRC_SRV_NONE;
-
-	rrc_status_t rc = rrc_consumer_open(&opts, ZSTR_VAL(s->topic), ZSTR_VAL(s->name), &s->copts,
-	                                    &s->consumer, NULL);
-
-	if (rc != RRC_ERR_SERVER) {
-		return rc;
-	}
-
-	rrc_conn_t *probe = NULL;
-
-	rc = rrc_connect_ex(&opts, &probe, server_error);
-
-	if (rc != RRC_OK) {
-		return rc;
-	}
-
-	rrc_close(probe);
 
 	return rrc_consumer_open(&opts, ZSTR_VAL(s->topic), ZSTR_VAL(s->name), &s->copts,
 	                         &s->consumer, server_error);

@@ -7,8 +7,6 @@ ratchet
 require __DIR__ . '/server.inc';
 ratchet_test_skip();
 ?>
---XFAIL--
-librr_client at ratchet-server a88d115 reads the redelivered flag from each entry of a batch, but the server sets it only in the head of the batch: isRedelivered() is always false
 --FILE--
 <?php
 require __DIR__ . '/server.inc';
