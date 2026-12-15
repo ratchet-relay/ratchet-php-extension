@@ -173,7 +173,12 @@ jobs:
         run: php -v
 
       - name: Add pcntl, for the test of signal handlers during take()
-        run: docker-php-ext-install pcntl
+        # make test runs the tests with extension_dir set to modules/: name pcntl by its full path.
+        run: |
+          docker-php-ext-install pcntl
+          echo "extension=$(php-config --extension-dir)/pcntl.so" \
+            > "$PHP_INI_DIR/conf.d/docker-php-ext-pcntl.ini"
+          php -m | grep -x pcntl
 
       - name: Build the extension
         run: |
