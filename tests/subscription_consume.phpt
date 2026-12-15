@@ -144,7 +144,7 @@ RatchetRelay\Exception\SubscriptionEndedException: subscription consume of php-s
 RatchetRelay\Exception\SubscriptionEndedException: subscription consume of php-sub-consume: the subscription is closed
 no error
 4= 5=e
-bool(false)
+bool(true)
 ackTo acks part of a batch
 ValueError: RatchetRelay\Messaging\Batch::ackTo(): Argument #1 ($sequence) must be from 4 to 5, the sequences of this batch
 ValueError: RatchetRelay\Messaging\Batch::ackTo(): Argument #1 ($sequence) must be from 4 to 5, the sequences of this batch

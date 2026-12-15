@@ -593,9 +593,10 @@ namespace RatchetRelay\Messaging {
 
         /**
          * Whether the message may have been delivered before: after a reconnect, a seek back, or
-         * a consumer that took over. A hint, not a guarantee, either way: the server marks a
-         * whole batch by its first message, and it remembers what it sent per node, so a repeat
-         * after the subscription moved to another node is not marked.
+         * a consumer that took over. A hint, not a guarantee, either way: the server remembers
+         * what it sent per node, so a repeat after the subscription moved to another node is not
+         * marked. The server sets the flag: a server older than ratchet-server 9fe9e03
+         * (2026-12-15) marks no message of a batch, so there this is always false.
          */
         public function isRedelivered(): bool {}
 
