@@ -17,7 +17,7 @@ var_dump((new ClusterSettings(minVoters: 2))->maxGroups() === $d->maxGroups());
 
 /* Every result value can be made by hand. */
 $ok = new NodeHealth(HealthState::Ok, [], 0);
-$bad = new NodeHealth(HealthState::Degraded, [HealthReason::ExtensionMissing, HealthReason::ApplyStopped, HealthReason::GroupNotOpen], 8);
+$bad = new NodeHealth(HealthState::Degraded, [HealthReason::ExtensionMissing, HealthReason::ApplyStopped, HealthReason::GroupNotOpen, HealthReason::ClusterHeldOut], 16);
 var_dump($bad->state(), $bad->reasons(), $bad->unknownReasonBits());
 $a = new NodeInfo(11, new NodeAddress('rr1.example.org', 7443), true, false, true, $ok, 0);
 $b = new NodeInfo(12, NodeAddress::parse('[::1]:7443'), false, true, false, $bad, null);
@@ -128,15 +128,17 @@ int(5)
 int(1)
 bool(true)
 enum(RatchetRelay\Cluster\HealthState::Degraded)
-array(3) {
+array(4) {
   [0]=>
   enum(RatchetRelay\Cluster\HealthReason::ExtensionMissing)
   [1]=>
   enum(RatchetRelay\Cluster\HealthReason::ApplyStopped)
   [2]=>
   enum(RatchetRelay\Cluster\HealthReason::GroupNotOpen)
+  [3]=>
+  enum(RatchetRelay\Cluster\HealthReason::ClusterHeldOut)
 }
-int(8)
+int(16)
 int(11)
 string(20) "rr1.example.org:7443"
 bool(true)

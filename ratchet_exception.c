@@ -21,15 +21,16 @@ static const char *const error_code_cases[] = {
 	"NotMember",        "NotCaughtUp",      "MemberIsLeader",      "MemberIdConflict",
 	"Forming",          "NotForming",       "SelfNotInList",       "FoundMismatch",
 	"MinVotersFloor",   "MinVotersAbove",   "TxnGroups",           "GroupExists",
-	"NotVoter",         "NoCandidate",      "Founded",
+	"NotVoter",         "NoCandidate",      "Founded",             "Stopping",
 };
 
-_Static_assert(sizeof(error_code_cases) / sizeof(error_code_cases[0]) == RRC_SRV_FOUNDED + 1,
+_Static_assert(sizeof(error_code_cases) / sizeof(error_code_cases[0]) == RRC_SRV_STOPPING + 1,
                "one ErrorCode case per code of rrc_server_error_t");
 
 /* The cases the server marks as worth a retry. */
 static const char *const retryable_cases[] = {
 	"NoLeader", "Busy", "NotAccepting", "NotCaughtUp", "MemberIsLeader", "Forming", "Founded",
+	"Stopping",
 };
 
 /* The text of a server error. The library has none yet for the three extension errors. */

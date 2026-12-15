@@ -122,7 +122,7 @@ $acls->change((new AclChange($acls->list()))
 ```
 
 Each of these calls can be refused as busy for a moment after the one before it: see
-[Busy](#busy).
+[Busy, NoLeader and Stopping](#busy-noleader-and-stopping).
 
 A change carries the version it was read at. When the topic or the ACL table changed in between,
 the call throws `StaleVersionException`: read again and retry.
@@ -247,13 +247,15 @@ registered or retired.
 
 All of the `RatchetRelay\Exception` classes extend `RatchetException`.
 
-### Busy
+### Busy, NoLeader and Stopping
 
-A server can answer `Busy` for a moment, for example right after a change of topics or ACL rules,
-or during a leader change. It did nothing then, so the same call can be made again, also a create,
-an update, a delete or a send. The extension does not retry by itself: it throws `ServerException`
-with `isRetryable()` true. Code that makes one call right after another, like the administration
-example above, needs a retry:
+Three answers mean that the node did not take the request: `Busy`, for a moment right after a
+change of topics or ACL rules; `NoLeader`, while a group elects a leader; and `Stopping`, from a
+node that shuts down. The server did nothing then, so the same call can be made again, also a
+create, an update, a delete or a send. The extension sends each request once and does not wait or
+retry by itself, not even through an election: it throws `ServerException` with `isRetryable()`
+true, and the caller chooses how long to keep trying. Code that makes one call right after another,
+like the administration example above, needs a retry:
 
 ```php
 <?php
@@ -281,8 +283,9 @@ A node can also stay busy for one group: a node that should serve the group of a
 not have that group open and has no other node to send the request to, answers `Busy` until an
 admin repairs it. So after `Busy` on `send()`, `sample()`, `previewUpdate()` or `previewDelete()`,
 the client closes its connection, and the next request connects again, starting at the node after
-that one in the list of nodes. A retry like the one above then reaches another node. Give the
-client more than one node, so that it has another one to go to.
+that one in the list of nodes. A retry like the one above then reaches another node. `Stopping`
+does the same after any request. Give the client more than one node, so that it has another one
+to go to.
 
 ## Connections
 
