@@ -66,7 +66,7 @@ $sub->take(5000)->ackTo(2);
 $sub->close();
 show($client->subscribe($topic, 'start-place', new SubscribeOptions(start: StartPosition::Latest))->take(5000));
 
-$client->admin()->topics()->delete($topic);
+ratchet_test_busy(fn() => $client->admin()->topics()->delete($topic));
 ?>
 --EXPECT--
 the first consumer of a name is active, the second stands by
