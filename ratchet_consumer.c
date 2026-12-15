@@ -1175,7 +1175,7 @@ ZEND_METHOD(RatchetRelay_Messaging_Subscription, seek)
 
 	const ratchet_seek_position_t *p = seek_position_from(Z_OBJ_P(position));
 	zend_hrtime_t end = zend_hrtime() + (zend_hrtime_t) s->dial.timeout_ms * NS_PER_MS;
-	uint32_t pause = 5;
+	uint32_t pause = 5; /* before a seek again after BadRequest or Busy: doubled up to 100 ms */
 	char what[WHAT_MAX];
 
 	sub_what(s, what, sizeof(what));
@@ -1214,6 +1214,17 @@ ZEND_METHOD(RatchetRelay_Messaging_Subscription, seek)
 				pause = pause * 2 < 100 ? pause * 2 : 100;
 				continue;
 			}
+		}
+
+		/*
+		 * Busy: the node holds another request that waits for its log entry, for a moment. The
+		 * seek sets an absolute place, so it is made again on the same connection, within the
+		 * timeout of the client. The Java SDK throws Busy here.
+		 */
+		if (rc == RRC_ERR_SERVER && code == RRC_SRV_BUSY && zend_hrtime() < end) {
+			sub_pause(pause, end);
+			pause = pause * 2 < 100 ? pause * 2 : 100;
+			continue;
 		}
 
 		if (rc == RRC_ERR_ENDED) {
