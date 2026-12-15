@@ -71,9 +71,15 @@ PIE does not install `librr_client` or `librr_protobuf`.
 The extension needs a ratchet-server at least as new as these commits. The version of
 `librr_client` does not show them yet:
 
-- `librr_client` at [b7d21a5](https://github.com/ratchet-relay/ratchet-server/commit/b7d21a5) or
-  later, where a consumer reconnects by itself. `./configure` stops with an error for an older
-  library.
+- `librr_client` and `rrd` at
+  [2459857](https://github.com/ratchet-relay/ratchet-server/commit/2459857) or later. From that
+  commit the server's hello is 40 bytes, and a library and a server on either side of it refuse
+  each other's hello, so an extension built on the new library cannot connect to an older
+  server, and an older extension cannot connect to a new one. Upgrade the servers and the
+  extension together, and build the extension against the `librr_client` of the servers it talks
+  to. `./configure` stops with an error for a library older than
+  [72343d1](https://github.com/ratchet-relay/ratchet-server/commit/72343d1), where `rrc_publish`
+  took headers.
 - `rrd` at [9fe9e03](https://github.com/ratchet-relay/ratchet-server/commit/9fe9e03) or later for
   `Delivery::isRedelivered()`. An older server never sets the flag, so it is always false.
 
