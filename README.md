@@ -56,7 +56,17 @@ make
 make install
 ```
 
+`--with-ratchet` with no folder asks pkg-config first: `cmake --install` of the server puts
+`librr_client.pc` and `librr_protobuf.pc` in `<libdir>/pkgconfig`. Set `PKG_CONFIG_PATH` when
+that folder is not one pkg-config searches. Without pkg-config, or when it does not know
+`librr_client`, `./configure` looks in `/usr/local`, `/usr`, `/opt/homebrew` and `/opt/local`.
+
 Add `extension=ratchet` to `php.ini`.
+
+`php --ri ratchet` shows the version of the `librr_client` headers the extension was built
+against and of the library it loaded. The two must be the same: the library's API changes from
+one version to the next until the wire format is frozen, so PHP refuses to load the extension
+next to a library of another version. Rebuild the extension after upgrading `librr_client`.
 
 [PIE](https://github.com/php/pie) can build and install the extension too. The package is
 [`ratchetrelay/ratchet-client`](https://packagist.org/packages/ratchetrelay/ratchet-client) on
@@ -441,8 +451,8 @@ php "$(php-config --prefix)/lib/php/build/gen_stub.php" -f ratchet.stub.php
 ```
 
 CI builds and tests every supported PHP version against the server commit in
-`.github/ratchet-server.ref`, and installs the extension with PIE, with and without
-`--enable-ratchet-protobuf`.
+`.github/ratchet-server.ref`, installs the extension with PIE, with and without
+`--enable-ratchet-protobuf`, and builds it once against a prefix that only pkg-config knows.
 
 ## License
 

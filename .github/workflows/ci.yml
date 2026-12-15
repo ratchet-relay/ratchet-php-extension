@@ -80,7 +80,7 @@ jobs:
         with:
           path: ratchet-server.tar
           # The word after trixie names the build: change it when the targets or the flags change.
-          key: ratchet-server-trixie-client-protobuf-${{ steps.ref.outputs.sha }}
+          key: ratchet-server-trixie-client-protobuf-pc-${{ steps.ref.outputs.sha }}
 
       - name: Check out ratchet-server
         if: steps.cache.outputs.cache-hit != 'true'
@@ -111,7 +111,9 @@ jobs:
             ratchet-server/build/src/cli/rr_topic \
             ratchet-server/build/src/cli/rr_acl \
             ratchet-server/build/src/client/librr_client.so \
-            ratchet-server/build/src/client/librr_client.so.*
+            ratchet-server/build/src/client/librr_client.so.* \
+            ratchet-server/build/pkgconfig/librr_client.pc \
+            ratchet-server/build/pkgconfig/librr_protobuf.pc
 
       - uses: actions/upload-artifact@v4
         with:
@@ -341,10 +343,57 @@ jobs:
           php -r 'exit(class_exists("RatchetRelay\\Client") ? 0 : 1);'
           php -r 'exit((int) class_exists("RatchetRelay\\Extension\\Protobuf\\CompiledSchema") === (int) $argv[1] ? 0 : 1);' "${{ matrix.protobuf }}"
 
+  pkg-config:
+    name: build with pkg-config
+    needs: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: php:8.6-cli-trixie
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ratchet-server
+
+      - name: Install pkg-config
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends pkg-config
+
+      - name: Lay out a prefix that only pkg-config knows
+        # As cmake --install lays it out, in a folder that ./configure does not search by
+        # itself. The .pc files name the configured prefix (/usr/local): point them here.
+        run: |
+          tar -xf ratchet-server.tar
+          p=/opt/ratchet
+          mkdir -p $p/include/ratchet/client $p/include/ratchet/rr_protobuf $p/lib/pkgconfig
+          cp ratchet-server/include/ratchet/client/rr_client.h $p/include/ratchet/client/
+          cp ratchet-server/src/extension/rr_protobuf/*.h $p/include/ratchet/rr_protobuf/
+          cp -a ratchet-server/build/src/client/librr_client.so* $p/lib/
+          cp -a ratchet-server/build/src/extension/rr_protobuf/librr_protobuf.so* $p/lib/
+          for f in ratchet-server/build/pkgconfig/*.pc; do
+            sed "s#/usr/local#$p#" "$f" > "$p/lib/pkgconfig/$(basename "$f")"
+          done
+          rm -rf ratchet-server
+
+      - name: Configure with --with-ratchet and no folder
+        run: |
+          phpize
+          PKG_CONFIG_PATH=/opt/ratchet/lib/pkgconfig ./configure --with-ratchet --enable-ratchet-protobuf > configure.out
+          cat configure.out
+          grep -qx 'checking for librr_client with pkg-config... found in /opt/ratchet/lib' configure.out
+
+      - name: Build, and check that PHP loads the extension
+        run: |
+          make -j"$(nproc)" CFLAGS="-O2 -Wall -Wextra -Wno-unused-parameter -Werror"
+          php -d extension="$PWD/modules/ratchet.so" --ri ratchet | grep -x 'librr_client library => [0-9]*\.[0-9]*'
+          php -d extension="$PWD/modules/ratchet.so" -r 'exit(class_exists("RatchetRelay\\Extension\\Protobuf\\CompiledSchema") ? 0 : 1);'
+
   result:
     name: CI result
     if: always()
-    needs: [server, test, stub, composer, client-changes, pie]
+    needs: [server, test, stub, composer, client-changes, pie, pkg-config]
     runs-on: ubuntu-latest
     steps:
       - name: Fail when a job failed, was canceled or was skipped
