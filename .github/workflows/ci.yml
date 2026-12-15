@@ -173,18 +173,15 @@ jobs:
         run: php -v
 
       - name: Add pcntl, for the test of signal handlers during take()
-        # make test runs the tests with extension_dir set to modules/: name pcntl by its full path.
-        run: |
-          docker-php-ext-install pcntl
-          echo "extension=$(php-config --extension-dir)/pcntl.so" \
-            > "$PHP_INI_DIR/conf.d/docker-php-ext-pcntl.ini"
-          php -m | grep -x pcntl
+        run: docker-php-ext-install pcntl
 
       - name: Build the extension
         run: |
           phpize
           ./configure --with-ratchet="$GITHUB_WORKSPACE/ratchet-server" ${{ matrix.protobuf }}
           make -j"$(nproc)" CFLAGS="-g -O2 -Wall -Wextra -Wno-unused-parameter -Werror"
+          # make test sets extension_dir to modules/, where run-tests looks for pcntl too.
+          ln -s "$(php-config --extension-dir)/pcntl.so" modules/pcntl.so
 
       - name: Check which server libraries the extension needs
         # Without --enable-ratchet-protobuf it must load where only librr_client is installed.
