@@ -101,9 +101,15 @@ if test "$PHP_RATCHET" != "no"; then
     [AC_MSG_ERROR([librr_client in $RATCHET_LIBDIR does not link (no rrc_connect). Check that it was built for this architecture.])],
     [-L$RATCHET_LIBDIR])
 
+  dnl The consumer came without a new version of the header: look for it.
+  PHP_CHECK_LIBRARY([rr_client], [rrc_consumer_open],
+    [],
+    [AC_MSG_ERROR([librr_client in $RATCHET_LIBDIR has no consumer (rrc_consumer_open): build a newer ratchet-server])],
+    [-L$RATCHET_LIBDIR])
+
   dnl The classes that use librr_protobuf are built only when asked for: without them the
   dnl extension needs librr_client alone.
-  RATCHET_SOURCES="ratchet.c ratchet_admin.c ratchet_client.c ratchet_cluster.c ratchet_exception.c ratchet_values.c"
+  RATCHET_SOURCES="ratchet.c ratchet_admin.c ratchet_client.c ratchet_cluster.c ratchet_consumer.c ratchet_exception.c ratchet_values.c"
 
   if test "$PHP_RATCHET_PROTOBUF" != "no"; then
     dnl librr_protobuf, the library of the rr_protobuf extension of the server: its headers are in

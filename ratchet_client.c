@@ -22,11 +22,6 @@
 /* The question that changes nothing: a list of the topics with this name. Any client may ask. */
 #define RATCHET_CHECK_TOPIC "ratchet-php-connection-check"
 
-typedef struct ratchet_node {
-	zend_string *host;
-	uint16_t port;
-} ratchet_node_t;
-
 typedef struct ratchet_client {
 	rrc_conn_t *conn; /* NULL when closed, and after a failure until the next request */
 	pid_t conn_pid;   /* the process that opened conn */
@@ -640,6 +635,42 @@ ZEND_METHOD(RatchetRelay_Client, send)
 	}
 
 	ratchet_throw_status(rc, server_error, &rejection, what);
+}
+
+ZEND_METHOD(RatchetRelay_Client, subscribe)
+{
+	zend_string *topic, *name;
+	zval *options = NULL;
+
+	ZEND_PARSE_PARAMETERS_START(2, 3)
+		Z_PARAM_PATH_STR(topic)
+		Z_PARAM_PATH_STR(name)
+		Z_PARAM_OPTIONAL
+		Z_PARAM_OBJECT_OF_CLASS_OR_NULL(options, ratchet_ce_subscribe_options)
+	ZEND_PARSE_PARAMETERS_END();
+
+	ratchet_client_t *c = client_open_this(Z_OBJ_P(ZEND_THIS));
+
+	if (c == NULL) {
+		RETURN_THROWS();
+	}
+
+	/* The subscription copies what it needs: it outlives a close of the client. */
+	ratchet_dial_t dial = {
+		.nodes = c->nodes,
+		.node_count = c->node_count,
+		.first_node = c->first_node,
+		.cert_file = c->cert_file,
+		.key_file = c->key_file,
+		.ca_file = c->ca_file,
+		.server_id = c->server_id,
+		.timeout_ms = c->timeout_ms,
+		.max_redirects = c->max_redirects,
+	};
+
+	if (!ratchet_subscription_open(return_value, &dial, topic, name, options)) {
+		RETURN_THROWS();
+	}
 }
 
 bool ratchet_server_identity_check(const zend_string *server_id, uint32_t arg_num)

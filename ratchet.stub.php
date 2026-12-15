@@ -8,6 +8,7 @@
  * Slice 2: administration of topics, ACL rules and extensions.
  * Slice 3: the cluster: nodes, data groups, settings and founding.
  * Slice 4: the schemas of the rr_protobuf extension, on the server and compiled in PHP.
+ * Slice 5: consuming: subscriptions, batches, acks and seeks.
  *
  * The legacy arginfo names 8.2, though 8.3 is the oldest PHP that is supported: with 80300 the
  * generator writes no methods of an interface for PHP 8.3.
@@ -46,6 +47,43 @@ namespace RatchetRelay {
          * @throws \Error when the client is closed
          */
         public function send(string $topic, Messaging\Message $message): Messaging\PublishResult;
+
+        /**
+         * Opens a named subscription to a topic, on a connection of its own, and subscribes before
+         * it returns. Needs the consume right on the topic. The server keeps the place of each
+         * subscription name: a subscription opened again resumes after its last ack. Of the
+         * consumers of one name, one is active and gets the messages; the others stand by, and
+         * one of them takes over when the active one goes.
+         *
+         * The subscription does not use the connection of the client, and it never goes to the
+         * pool of persistent connections: it ends with Subscription::close(), or when the object
+         * goes away. Consuming is meant for long-running CLI workers.
+         *
+         * The open goes to the nodes of the client in turn, and the node asked redirects to the
+         * one that serves the subscription. A node that answers Stopping or Busy, or cannot be
+         * reached, is passed over. NoLeader and Busy are tried again until the timeout of the
+         * client has passed.
+         *
+         * @param string $topic the topic
+         * @param string $name the subscription name, 1 to 127 bytes
+         * @param Messaging\SubscribeOptions|null $options batch sizes, and where a name with no
+         *        usable place starts. null for the defaults of the server
+         * @throws \ValueError for an empty topic or name, or one that is too long
+         * @throws Exception\ServerException when the server refuses: Denied without the consume
+         *         right, UnknownTopic, CursorBehindRetention when the place of the name was
+         *         deleted by retention (subscribe again with StartPosition::Earliest or
+         *         StartPosition::Latest to skip the deleted messages), BadRequest, Limit.
+         *         NoLeader, Busy and Stopping (retryable) when still refused after the timeout
+         * @throws Exception\ConnectionException when no node can be reached
+         * @throws Exception\TlsException when TLS fails, or a node does not present the server
+         *         identity
+         * @throws \Error when the client is closed
+         */
+        public function subscribe(
+            string $topic,
+            string $name,
+            ?Messaging\SubscribeOptions $options = null,
+        ): Messaging\Subscription;
 
         /**
          * The limits the server sent when this client connected.
@@ -135,6 +173,12 @@ namespace RatchetRelay {
         ) {}
 
         public function send(string $topic, Messaging\Message $message): Messaging\PublishResult {}
+
+        public function subscribe(
+            string $topic,
+            string $name,
+            ?Messaging\SubscribeOptions $options = null,
+        ): Messaging\Subscription {}
 
         public function serverLimits(): ServerLimits {}
 
@@ -348,6 +392,310 @@ namespace RatchetRelay\Messaging {
 
         /** The topic already holds a message with this id: the first one stays. */
         case Duplicate;
+    }
+
+    /**
+     * A named subscription to a topic, opened with ClientInterface::subscribe(). The server keeps
+     * its place by name: a subscription opened again resumes after the last ack. Of the consumers
+     * of one name, one is active and gets the messages; the others stand by until it goes.
+     *
+     *     $sub = $client->subscribe('orders', 'billing', new SubscribeOptions(batchMaxMessages: 500));
+     *
+     *     while ($running) {
+     *         $batch = $sub->take(timeoutMs: 5000);
+     *
+     *         if ($batch === null) {
+     *             continue;
+     *         }
+     *
+     *         foreach ($batch->deliveries() as $delivery) {
+     *             handle($delivery->messageId(), $delivery->value());
+     *         }
+     *
+     *         $batch->ack();
+     *     }
+     *
+     *     $sub->close();
+     *
+     * When the connection is lost, or the node stops, take() opens the subscription again by
+     * itself, always from the last ack: the messages after it come again, marked redelivered.
+     * Handle messages idempotently, by their message id or sequence.
+     *
+     * The server pings a consumer, and the extension answers only while take() waits. A worker
+     * that spends more than three keepalive periods of the server (client_keepalive_ms, 30
+     * seconds by default) on one batch loses the connection: the next take() opens the
+     * subscription again, and the messages of that batch come again.
+     *
+     * The connection is never persistent: the subscription ends with close(), or when the object
+     * and every batch taken from it are gone.
+     *
+     * @strict-properties
+     * @not-serializable
+     */
+    final class Subscription
+    {
+        private function __construct() {}
+
+        /**
+         * The next batch, or null when none came within the timeout.
+         *
+         * The wait goes in steps of at most one second. Between them, pcntl signal handlers
+         * (with pcntl_async_signals(true)) and the time limit of the script run; after a signal
+         * handler has run, take() returns null at once, so a loop can check its flag.
+         *
+         * When the connection is lost, or the node answers Stopping, take() opens the
+         * subscription again, from the last ack, within its timeout. NoLeader and Busy are tried
+         * again until the timeout has passed: then take() returns null, and the next call goes on
+         * trying. A reopen never applies the start of SubscribeOptions: it never skips a message.
+         * A reopen may take up to the timeout of the client beyond timeoutMs, when a node does
+         * not answer.
+         *
+         * The extension answers the pings of the server only while take() waits: take the next
+         * batch within three keepalive periods of the server (client_keepalive_ms, 30 seconds by
+         * default), or the connection is lost and the messages after the last ack come again.
+         *
+         * @param int|null $timeoutMs how long to wait, in milliseconds; 0 takes only what has
+         *        come already. null waits until a batch comes, or a signal handler has run
+         * @throws \ValueError for a negative timeout
+         * @throws \RatchetRelay\Exception\SubscriptionEndedException when the subscription was
+         *         closed, or the server ended it for good: TopicDeleted, UnknownTopic, Denied
+         *         (the consume right was revoked), CursorBehindRetention (the place was deleted
+         *         by retention while the subscription was away), BadRequest. Every later call
+         *         throws it again
+         * @throws \RatchetRelay\Exception\ConnectionException when no node could be reached for
+         *         the timeout, or for the timeout of the client when that is shorter. The next
+         *         call tries again
+         * @throws \RatchetRelay\Exception\TlsException when a reopen fails on TLS
+         */
+        public function take(?int $timeoutMs = null): ?Batch {}
+
+        /**
+         * Moves the subscription: the next batch starts at the position. The server stores the
+         * new place at once, as an ack would. Batches taken before are dropped: their messages
+         * do not come again unless the position is before them, and their acks do nothing.
+         *
+         * When the connection is lost, the seek opens the subscription again and seeks once
+         * more, within the timeout of the client: a seek sets an absolute place, so it is safe to
+         * repeat.
+         *
+         * The server takes a seek only from the active consumer of the name, and a consumer
+         * that was just opened becomes the active one a moment later. So while a subscription
+         * has been open less than a second, and has not yet taken a batch or a seek, a seek that
+         * is refused with BadRequest is tried again until that second is over: a standby is
+         * refused after it.
+         *
+         * @throws \RatchetRelay\Exception\ServerException when the server refuses: BadRequest
+         *         while another consumer of the name is the active one, or for a sequence after
+         *         the end; CursorBehindRetention for a sequence that is no longer kept; Denied;
+         *         NoLeader and Busy (retryable): seek again. A refusal keeps the subscription
+         * @throws \RatchetRelay\Exception\SubscriptionEndedException as take()
+         * @throws \RatchetRelay\Exception\ConnectionException when no node could be reached
+         *         within the timeout of the client
+         * @throws \RatchetRelay\Exception\TlsException when a reopen fails on TLS
+         */
+        public function seek(SeekPosition $position): void {}
+
+        /** The topic. */
+        public function topic(): string {}
+
+        /** The subscription name. */
+        public function name(): string {}
+
+        /**
+         * Ends this consumer and closes its connection. The server keeps the place of the name,
+         * and a consumer that stands by takes over. Acks sent before the close reach the server.
+         * Does nothing when the subscription is already closed.
+         */
+        public function close(): void {}
+    }
+
+    /**
+     * Messages that a subscription delivered together, taken with Subscription::take(). The
+     * messages are copied into PHP: a batch stays valid after the next take(). Ack it once its
+     * messages are handled: the server sends only while fewer than its window of messages (1,000
+     * by default) are not acked, and after a reconnect or a takeover it sends again every message
+     * after the last ack.
+     *
+     * A batch keeps its subscription open until both are gone, so that its ack can be sent.
+     *
+     * Take the next batch within three keepalive periods of the server (client_keepalive_ms, 30
+     * seconds by default): the extension answers the pings of the server only while
+     * Subscription::take() waits. A worker that spends longer on one batch loses the connection,
+     * its ack does nothing, and the messages of the batch come again.
+     *
+     * @strict-properties
+     * @not-serializable
+     */
+    final class Batch
+    {
+        private function __construct() {}
+
+        /**
+         * The messages, in topic sequence order.
+         *
+         * @return array<int, Delivery> at least one
+         */
+        public function deliveries(): array {}
+
+        /**
+         * Acks every message of this batch, and every message before it in the subscription: the
+         * ack is cumulative, so ack batches in the order they were taken. It sends one frame and
+         * waits for no answer.
+         *
+         * A quiet no-op for a batch taken before a seek or before the subscription opened again
+         * (its messages come again), after close(), and after the subscription ended. When the
+         * write fails, the next take() opens the subscription again and the messages come again.
+         */
+        public function ack(): void {}
+
+        /**
+         * Acks the messages of this batch up to and including a sequence, and every message
+         * before them: the rest of the batch stays unacked. An ack of an earlier sequence after a
+         * later one changes nothing. Otherwise as ack().
+         *
+         * @param int $sequence the Delivery::sequence() of a message of this batch
+         * @throws \ValueError when the sequence is before the first message of this batch or
+         *         after its last
+         */
+        public function ackTo(int $sequence): void {}
+    }
+
+    /**
+     * One message delivered to a subscription, in a Batch.
+     *
+     * @strict-properties
+     * @not-serializable
+     */
+    final class Delivery
+    {
+        private function __construct() {}
+
+        /** The place of the message in the topic, from 1: rising, without gaps inside a batch. */
+        public function sequence(): int {}
+
+        /**
+         * When the message was committed, to the microsecond, in UTC. The messages of one
+         * transaction share it. A new object on each call.
+         */
+        public function commitTime(): \DateTimeImmutable {}
+
+        /** The id the publisher gave the message. */
+        public function messageId(): MessageId {}
+
+        /** The value, possibly empty. */
+        public function value(): string {}
+
+        /**
+         * The schema version an extension stamped on the message, such as the rr_protobuf
+         * version it was valid under. 0 for none.
+         */
+        public function schemaVersion(): int {}
+
+        /**
+         * Whether the message may have been delivered before: after a reconnect, a seek back, or
+         * a consumer that took over. A hint, not a guarantee, either way: the server marks a
+         * whole batch by its first message, and it remembers what it sent per node, so a repeat
+         * after the subscription moved to another node is not marked.
+         */
+        public function isRedelivered(): bool {}
+
+        /** Whether this is the first message of its transaction. A message published alone is both. */
+        public function isTransactionStart(): bool {}
+
+        /**
+         * Whether this is the last message of its transaction, as far as the server could tell
+         * when it built the batch.
+         */
+        public function isTransactionEnd(): bool {}
+    }
+
+    /**
+     * Where Subscription::seek() moves a subscription: the next message it delivers.
+     *
+     * @strict-properties
+     * @not-serializable
+     */
+    final class SeekPosition
+    {
+        private function __construct() {}
+
+        /** The first message that retention has left. */
+        public static function earliest(): SeekPosition {}
+
+        /** After the last message: only messages committed from now on. */
+        public static function latest(): SeekPosition {}
+
+        /**
+         * The message with this topic sequence. The sequence after the last message is allowed:
+         * it waits for the next one.
+         *
+         * @throws \ValueError for a sequence below 1
+         */
+        public static function sequence(int $sequence): SeekPosition {}
+
+        /**
+         * The first message committed at or after a time, or latest() when there is none yet.
+         * The time counts to the microsecond.
+         *
+         * @throws \ValueError for a time before 1970
+         */
+        public static function time(\DateTimeInterface $time): SeekPosition {}
+    }
+
+    /**
+     * The options of ClientInterface::subscribe(). A size left null takes the default of the
+     * server.
+     *
+     * @strict-properties
+     */
+    final class SubscribeOptions
+    {
+        private readonly ?int $batchMaxMessages;
+
+        private readonly ?int $batchMaxBytes;
+
+        private readonly StartPosition $start;
+
+        /**
+         * @param int|null $batchMaxMessages the most messages in one batch, 1 to 4096
+         * @param int|null $batchMaxBytes the most bytes in one batch, 1 or more; the server cuts
+         *        it to its own maximum
+         * @param StartPosition $start where a name with no usable place starts. It applies to
+         *        the first open only: a reopen after a lost connection always resumes
+         * @throws \ValueError for a size out of range
+         */
+        public function __construct(
+            ?int $batchMaxMessages = null,
+            ?int $batchMaxBytes = null,
+            StartPosition $start = StartPosition::Resume,
+        ) {}
+
+        public function batchMaxMessages(): ?int {}
+
+        public function batchMaxBytes(): ?int {}
+
+        public function start(): StartPosition {}
+    }
+
+    /**
+     * Where a subscription name with no usable place starts: a name that never acked, or one
+     * whose next message retention deleted. A name with a usable place resumes there, whatever
+     * the start. It applies only when no other consumer of the name is open: one that stands by
+     * keeps the place.
+     */
+    enum StartPosition
+    {
+        /**
+         * At the first message kept. A place that retention deleted is refused: subscribe()
+         * throws ServerException with CursorBehindRetention.
+         */
+        case Resume;
+
+        /** At the first message kept: the messages retention deleted are skipped. */
+        case Earliest;
+
+        /** After the last message: only messages committed from now on. */
+        case Latest;
     }
 }
 
@@ -2433,6 +2781,26 @@ namespace RatchetRelay\Exception {
 
         /** The reason the extension gave, possibly empty. It never holds values of the message. */
         public function text(): string {}
+    }
+
+    /**
+     * A subscription ended for good: it was closed, or the server ended it. Opening the name
+     * again may work where the cause allows, but taking from this subscription never will. Never
+     * retryable.
+     */
+    final class SubscriptionEndedException extends RatchetException
+    {
+        private readonly ?ErrorCode $errorCode;
+
+        public function __construct(string $message, ?ErrorCode $errorCode) {}
+
+        public function isRetryable(): bool {}
+
+        /**
+         * Why the server ended it: TopicDeleted, UnknownTopic, Denied (the consume right was
+         * revoked), CursorBehindRetention or BadRequest. null when the program closed it.
+         */
+        public function errorCode(): ?ErrorCode {}
     }
 
     /**

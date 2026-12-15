@@ -8,12 +8,12 @@ the Ratchet wire protocol over TLS 1.3 with a client certificate.
 
 - PHP 8.3 to 8.6, thread-safe or not. Linux and macOS; not Windows.
 - Classes only, in the `RatchetRelay` namespace. The extension adds no functions.
-- Publish messages. Administer topics, ACL rules and extension calls.
+- Publish and consume messages. Administer topics, ACL rules, extension calls and the cluster.
 - Persistent connections: a PHP worker keeps its connection between requests.
 - Interfaces for every service, so code that uses the client can be tested with fakes.
 
-Not built yet: transactions, subscriptions and the cluster calls. The API may still change before
-1.0, and so may `librr_client`: build the extension and the library from matching versions.
+Not built yet: transactions, and message headers and keys. The API may still change before 1.0,
+and so may `librr_client`: build the extension and the library from matching versions.
 
 ## What you need
 
@@ -95,6 +95,64 @@ if ($result === PublishResult::Duplicate) {
 ```
 
 `send()` waits until the server has committed the message.
+
+### Consuming
+
+```php
+<?php
+use RatchetRelay\Messaging\SubscribeOptions;
+
+$sub = $client->subscribe('orders', 'billing', new SubscribeOptions(batchMaxMessages: 500));
+
+$running = true;
+
+pcntl_async_signals(true);
+pcntl_signal(SIGTERM, function () use (&$running) {
+    $running = false;
+});
+
+while ($running) {
+    $batch = $sub->take(timeoutMs: 5000);   // null when no batch came in time
+
+    if ($batch === null) {
+        continue;
+    }
+
+    foreach ($batch->deliveries() as $delivery) {
+        handle($delivery->messageId(), $delivery->value());
+    }
+
+    $batch->ack();
+}
+
+$sub->close();
+```
+
+The server keeps the place of each subscription name: a subscription opened again resumes after
+its last ack. Of the consumers of one name, one is active and the others stand by, and one of them
+takes over when the active one goes. `SubscribeOptions` sets the batch sizes and, for a name with
+no place yet, where it starts (`StartPosition::Resume`, `Earliest` or `Latest`).
+`$sub->seek(SeekPosition::earliest())`, `latest()`, `sequence($n)` or `time($dateTime)` moves the
+subscription.
+
+- `take()` waits in steps of at most one second, so pcntl signal handlers and the time limit run
+  while it waits. After a signal handler has run, `take()` returns null, so the loop can check its
+  flag. `take()` with no timeout waits until a batch comes or a handler runs.
+- When the connection is lost, or the node stops, `take()` opens the subscription again by itself,
+  from the last ack, so the messages after the ack come again. Handle messages idempotently, by
+  `messageId()` or `sequence()`. While a group elects a leader, `take()` returns null at its
+  timeout and the next call goes on trying. Only an end that can never be undone throws
+  `SubscriptionEndedException`: the topic was dropped, the consume right was revoked, or retention
+  deleted the place while the subscription was away.
+- The extension answers the server's pings only while `take()` waits. A worker that spends more
+  than three keepalive periods of the server (`client_keepalive_ms`, 30 seconds by default) on one
+  batch loses the connection: the next `take()` opens the subscription again, and the messages of
+  that batch come again.
+- A subscription has a connection of its own, which is never persistent: it ends with `close()`, or
+  when the subscription and its batches are gone. Consuming is meant for long-running CLI workers;
+  in FPM a subscription ends with the request.
+- Each batch is copied into PHP, so it stays valid after the next `take()`. Message headers and
+  keys are not delivered yet, nor transactions.
 
 ### Administration
 
@@ -237,6 +295,7 @@ registered or retired.
 | `RatchetRelay\Exception\TlsException` | TLS failed, or the server's identity did not match. |
 | `RatchetRelay\Exception\ServerException` | The server refused. `errorCode` says why; `isRetryable()` says whether to try again. |
 | `RatchetRelay\Exception\RejectedException` | An extension of the topic refused the message. |
+| `RatchetRelay\Exception\SubscriptionEndedException` | A subscription was closed, or the server ended it for good. `errorCode` says why. |
 | `RatchetRelay\Exception\StaleVersionException` | The topic or the ACL table changed since it was read. |
 | `RatchetRelay\Exception\ExtensionCommandException` | The protobuf extension refused a schema call. `commandCode` and `text` say why. |
 | `RatchetRelay\Exception\SchemaCompileException` | A schema did not compile in `CompiledSchema`. |
@@ -287,6 +346,10 @@ that one in the list of nodes. A retry like the one above then reaches another n
 does the same after any request. Give the client more than one node, so that it has another one
 to go to.
 
+A subscription is the exception: it is state the extension holds, and opening it again is always
+safe. So `take()` rides out a lost connection, `Stopping`, `NoLeader` and `Busy` by itself, within
+its timeout, as described in [Consuming](#consuming).
+
 ## Connections
 
 With `persistent: true` (the default) a client takes its connection from a pool that the PHP
@@ -307,6 +370,8 @@ keep one alive. `send()` connects again and sends once more when a kept connecti
 closed, which is safe because of the message id. Administration calls are never sent twice: a
 connection that was idle is checked first.
 
+A subscription never uses the pool: see [Consuming](#consuming).
+
 ## Testing your code
 
 Type-hint the interfaces (`ClientInterface`, `Admin\AdminInterface`, `Admin\TopicsInterface`,
@@ -315,6 +380,8 @@ Type-hint the interfaces (`ClientInterface`, `Admin\AdminInterface`, `Admin\Topi
 `Extension\Protobuf\ProtobufSchemasInterface`) rather than
 the final classes, and pass a fake in a test. The values a service returns, such as `Admin\TopicInfo` and `Admin\AclTable`, have
 public constructors so that a fake can make them. `tests/admin_values.phpt` has a complete fake.
+`Messaging\Subscription`, `Batch` and `Delivery` have no public constructor, so a fake
+`ClientInterface::subscribe()` cannot return a subscription yet.
 
 ## Developing
 
@@ -331,6 +398,10 @@ It needs `rrd`, `rr_topic` and `rr_acl` built in that folder, and for the protob
 targets `rr_protobuf_lib` and `rr_protobuf` and an extension built with
 `--enable-ratchet-protobuf`. Each kind of build skips the two tests that are for the other. Without a server the tests that need
 one are skipped.
+
+The tests of subscriptions need the `pcntl` extension, and `rr_certgen` in the server folder for a
+second client certificate. The script has the server look for messages past retention every
+second, so that a test can see retention delete messages.
 
 `tests/cluster_found.phpt` founds a cluster of its own: it starts five more servers in the same
 work folder with `scripts/local-rrd.sh nodes` and stops them when it is done.

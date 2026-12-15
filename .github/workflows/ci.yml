@@ -172,6 +172,9 @@ jobs:
       - name: Show the PHP build
         run: php -v
 
+      - name: Add pcntl, for the test of signal handlers during take()
+        run: docker-php-ext-install pcntl
+
       - name: Build the extension
         run: |
           phpize

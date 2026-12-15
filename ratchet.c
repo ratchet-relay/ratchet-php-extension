@@ -23,6 +23,13 @@ zend_class_entry *ratchet_ce_server_limits;
 zend_class_entry *ratchet_ce_message;
 zend_class_entry *ratchet_ce_message_id;
 zend_class_entry *ratchet_ce_publish_result;
+zend_class_entry *ratchet_ce_subscription;
+zend_class_entry *ratchet_ce_batch;
+zend_class_entry *ratchet_ce_delivery;
+zend_class_entry *ratchet_ce_seek_position;
+zend_class_entry *ratchet_ce_subscribe_options;
+zend_class_entry *ratchet_ce_start_position;
+zend_class_entry *ratchet_ce_subscription_ended_exception;
 zend_class_entry *ratchet_ce_exception;
 zend_class_entry *ratchet_ce_connection_exception;
 zend_class_entry *ratchet_ce_tls_exception;
@@ -112,6 +119,12 @@ static PHP_MINIT_FUNCTION(ratchet)
 	ratchet_ce_message = register_class_RatchetRelay_Messaging_Message();
 	ratchet_ce_message_id = register_class_RatchetRelay_Messaging_MessageId(zend_ce_stringable);
 	ratchet_ce_publish_result = register_class_RatchetRelay_Messaging_PublishResult();
+	ratchet_ce_subscription = register_class_RatchetRelay_Messaging_Subscription();
+	ratchet_ce_batch = register_class_RatchetRelay_Messaging_Batch();
+	ratchet_ce_delivery = register_class_RatchetRelay_Messaging_Delivery();
+	ratchet_ce_seek_position = register_class_RatchetRelay_Messaging_SeekPosition();
+	ratchet_ce_subscribe_options = register_class_RatchetRelay_Messaging_SubscribeOptions();
+	ratchet_ce_start_position = register_class_RatchetRelay_Messaging_StartPosition();
 	ratchet_ce_exception =
 	    register_class_RatchetRelay_Exception_RatchetException(spl_ce_RuntimeException);
 	ratchet_ce_connection_exception =
@@ -124,6 +137,8 @@ static PHP_MINIT_FUNCTION(ratchet)
 	ratchet_ce_rejected_exception =
 	    register_class_RatchetRelay_Exception_RejectedException(ratchet_ce_exception);
 
+	ratchet_ce_subscription_ended_exception =
+	    register_class_RatchetRelay_Exception_SubscriptionEndedException(ratchet_ce_exception);
 	ratchet_ce_stale_version_exception =
 	    register_class_RatchetRelay_Exception_StaleVersionException(ratchet_ce_exception);
 	ratchet_ce_created_but_not_read_exception =
@@ -209,6 +224,7 @@ static PHP_MINIT_FUNCTION(ratchet)
 
 	ratchet_client_minit();
 	ratchet_message_id_minit();
+	ratchet_consumer_minit();
 
 	return SUCCESS;
 }

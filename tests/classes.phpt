@@ -83,6 +83,7 @@ RatchetRelay\Exception\RejectedException
 RatchetRelay\Exception\SchemaCompileException
 RatchetRelay\Exception\ServerException
 RatchetRelay\Exception\StaleVersionException
+RatchetRelay\Exception\SubscriptionEndedException
 RatchetRelay\Exception\TlsException
 RatchetRelay\Extension\Protobuf\MessageViolation
 RatchetRelay\Extension\Protobuf\ProtobufSchema
@@ -90,9 +91,15 @@ RatchetRelay\Extension\Protobuf\ProtobufSchemasInterface
 RatchetRelay\Extension\Protobuf\SchemaState
 RatchetRelay\Extension\Protobuf\SchemaVersion
 RatchetRelay\Extension\Protobuf\ViolationCode
+RatchetRelay\Messaging\Batch
+RatchetRelay\Messaging\Delivery
 RatchetRelay\Messaging\Message
 RatchetRelay\Messaging\MessageId
 RatchetRelay\Messaging\PublishResult
+RatchetRelay\Messaging\SeekPosition
+RatchetRelay\Messaging\StartPosition
+RatchetRelay\Messaging\SubscribeOptions
+RatchetRelay\Messaging\Subscription
 RatchetRelay\NodeAddress
 RatchetRelay\ServerLimits
 RatchetRelay\TlsConfig
