@@ -10,7 +10,8 @@
 # configuration and the data.
 #
 # start runs one standalone server, makes the topic "php-test" and gives the test client every
-# right on "php-*". Run the output through eval, then "make test".
+# right on "php-*". Run the output through eval, then "make test". The servers look for messages
+# past retention every second (RATCHET_TEST_RETENTION_CHECK), so that a test can see a cut.
 #
 # nodes runs COUNT more servers that wait to be founded as a cluster (server_role = clustered, no
 # member list yet), in WORK_DIR/NAME, with the certificates that start made. The cluster tests
@@ -70,6 +71,8 @@ tls_ca = $work/tls/clients-ca.pem
 peer_tls_ca = $work/tls/nodes-ca.pem
 pid_file =
 client_keepalive_ms = ${RATCHET_TEST_KEEPALIVE_MS:-30000}
+[storage]
+retention_check_interval = ${RATCHET_TEST_RETENTION_CHECK:-1s}
 [security]
 file_encryption_enabled = false
 kek_path =

@@ -151,6 +151,55 @@ ZEND_METHOD(RatchetRelay_Exception_RejectedException, isRetryable)
 	RETURN_FALSE;
 }
 
+ZEND_METHOD(RatchetRelay_Exception_SubscriptionEndedException, __construct)
+{
+	zend_string *message;
+	zval *error_code = NULL;
+
+	ZEND_PARSE_PARAMETERS_START(2, 2)
+		Z_PARAM_STR(message)
+		Z_PARAM_OBJECT_OF_CLASS_OR_NULL(error_code, ratchet_ce_error_code)
+	ZEND_PARSE_PARAMETERS_END();
+
+	zend_class_entry *ce = ratchet_ce_subscription_ended_exception;
+	zend_object *this = Z_OBJ_P(ZEND_THIS);
+
+	exception_set_message(this, message);
+
+	if (error_code == NULL) {
+		zend_update_property_null(ce, this, ZEND_STRL("errorCode"));
+	} else {
+		zend_update_property(ce, this, ZEND_STRL("errorCode"), error_code);
+	}
+}
+
+ZEND_METHOD(RatchetRelay_Exception_SubscriptionEndedException, isRetryable)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+
+	RETURN_FALSE;
+}
+
+void ratchet_throw_subscription_ended(int server_error, const char *what)
+{
+	zend_class_entry *ce = ratchet_ce_subscription_ended_exception;
+
+	if (server_error == RRC_SRV_NONE) {
+		zend_object *e =
+		    zend_throw_exception_ex(ce, 0, "%s: the subscription is closed", what);
+
+		zend_update_property_null(ce, e, ZEND_STRL("errorCode"));
+		return;
+	}
+
+	zend_object *e = zend_throw_exception_ex(ce, 0, "%s: %s (code %d)", what,
+	                                         server_error_text(server_error), server_error);
+	zval code;
+
+	ZVAL_OBJ(&code, error_code_case(server_error));
+	zend_update_property(ce, e, ZEND_STRL("errorCode"), &code);
+}
+
 ZEND_METHOD(RatchetRelay_Exception_StaleVersionException, isRetryable)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
@@ -405,6 +454,8 @@ void ratchet_throw_status(rrc_status_t rc, int server_error, const rrc_rejection
 
 RATCHET_ACCESSOR(RatchetRelay_Exception_ServerException, errorCode, "errorCode")
 RATCHET_ACCESSOR(RatchetRelay_Exception_ServerException, rawCode, "rawCode")
+
+RATCHET_ACCESSOR(RatchetRelay_Exception_SubscriptionEndedException, errorCode, "errorCode")
 
 RATCHET_ACCESSOR(RatchetRelay_Exception_RejectedException, extension, "extension")
 RATCHET_ACCESSOR(RatchetRelay_Exception_RejectedException, extensionCode, "extensionCode")

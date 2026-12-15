@@ -119,6 +119,7 @@ final class FakeClient implements ClientInterface
     public function serverLimits(): ServerLimits { return $this->limits; }
     public function admin(): AdminInterface { return $this->admin; }
     public function cluster(): RatchetRelay\Cluster\ClusterInterface { throw new LogicException('not faked'); }
+    public function subscribe(string $topic, string $name, ?RatchetRelay\Messaging\SubscribeOptions $options = null): RatchetRelay\Messaging\Subscription { throw new LogicException('not faked'); }
     public function close(): void {}
 }
 
