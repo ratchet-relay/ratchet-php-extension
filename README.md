@@ -1,5 +1,6 @@
 # Ratchet PHP Extension
 
+[![CI](https://github.com/ratchet-relay/ratchet-php-extension/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ratchet-relay/ratchet-php-extension/actions/workflows/ci.yml?query=branch%3Amain)
 [![Ratchet server compatibility](https://github.com/ratchet-relay/ratchet-php-extension/actions/workflows/server-compatibility.yml/badge.svg)](https://github.com/ratchet-relay/ratchet-php-extension/actions/workflows/server-compatibility.yml)
 
 The PHP client for [Ratchet Server](https://github.com/ratchet-relay/ratchet-server). It is a C
