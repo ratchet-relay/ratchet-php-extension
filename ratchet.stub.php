@@ -35,9 +35,11 @@ namespace RatchetRelay {
          * @throws \ValueError when the topic name is not valid, or the message cannot fit in a
          *         frame of the server
          * @throws Exception\ServerException when the server refuses: DENIED, UNKNOWN_TOPIC,
-         *         MESSAGE_TOO_LARGE. BUSY is retryable: the message was not stored, send it again.
-         *         The next request after BUSY goes to another node: the one that answered may stay
-         *         busy until an admin repairs it
+         *         MESSAGE_TOO_LARGE. NO_LEADER, BUSY and STOPPING are retryable: the message was
+         *         not stored, send it again. The client does not wait out an election: retry
+         *         NO_LEADER with a wait of your own. The next request after BUSY or STOPPING goes
+         *         to another node: the one that answered may stay busy until an admin repairs it,
+         *         or is stopping
          * @throws Exception\RejectedException when an extension of the topic refuses the message
          * @throws Exception\ConnectionException when no reply came: the outcome is unknown, send
          *         the message again
@@ -79,6 +81,11 @@ namespace RatchetRelay {
      * TLS 1.3 with the client certificate, then the hello. Any node can answer, because a request
      * follows redirects to the node that leads.
      *
+     * A request is sent once and answered once: the client never waits and sends it again by
+     * itself. When a group has no leader, as during an election, the request throws
+     * ServerException with NoLeader; the caller decides how long to wait and whether to retry.
+     * ServerException::isRetryable() tells which refusals are safe to send again.
+     *
      * A persistent client keeps its connection in the PHP process when the object goes away, and
      * the next client with the same nodes, TLS files and server identity takes it over. Before a
      * connection is used again the extension answers the pings that wait on it, and connects again
@@ -105,8 +112,8 @@ namespace RatchetRelay {
          *        ends in "*", such as "spiffe://example.org/node/*". Required: a certificate
          *        that only chains to the CA may be the certificate of another client
          * @param int $timeoutMs the time for a connect, a read or a write, in milliseconds
-         * @param int $maxRedirects how many redirects and leader retries one request may
-         *        follow, 1 or more
+         * @param int $maxRedirects how many redirects one request may follow, 1 or more. A
+         *        NO_LEADER answer is not retried: it throws ServerException with NoLeader
          * @param bool $persistent keep the connection in the PHP process for the next client
          * @throws \ValueError for no node, text that is not an address, a serverIdentity that
          *         is empty, is only "*" or has a "*" that is not its last character, a timeout
@@ -1341,7 +1348,8 @@ namespace RatchetRelay\Cluster {
      * A node is named by its address as written in its certificate. A change is sent to the leader
      * and is never sent twice. After the leader accepted it, the call waits until the node list
      * shows the result, and throws ChangePendingException when that takes longer than the timeout:
-     * the change may still finish.
+     * the change may still finish. A read of that wait that the node does not take (NoLeader, Busy
+     * or Stopping, as during the election a change can start) is made again until the timeout.
      *
      * The wait reads from the leader, which this client stays connected to: a read on this client
      * after the call shows the change. Another node takes the change a moment later, so a read
@@ -1595,6 +1603,13 @@ namespace RatchetRelay\Cluster {
          * shows which group: see NodeInfo::isGroupNotOpen().
          */
         case GroupNotOpen;
+
+        /**
+         * The node lost its copy of the cluster group and holds it out. The node is Unhealthy and
+         * answers every request but a health request with NoLeader. Repair it: drop the node,
+         * wipe its data folder and add it again.
+         */
+        case ClusterHeldOut;
     }
 
     /**
@@ -2374,7 +2389,8 @@ namespace RatchetRelay\Exception {
 
         /**
          * true for the codes the server marks as worth a retry: NoLeader, Busy, NotAccepting,
-         * NotCaughtUp, MemberIsLeader, Forming and Founded.
+         * NotCaughtUp, MemberIsLeader, Forming, Founded and Stopping. NoLeader, Busy and Stopping
+         * mean the node did not take the request: sending it again is always safe.
          */
         public function isRetryable(): bool {}
 
@@ -2596,13 +2612,13 @@ namespace RatchetRelay\Exception {
         /** The topic name or id is taken. */
         case TopicExists;
 
-        /** No leader is known. Retryable. */
+        /** No leader is known: the request was not taken. Retryable after a wait. */
         case NoLeader;
 
         /** The node is at its connection limit. */
         case TooManyConnections;
 
-        /** The node cannot take the request now. Retryable. */
+        /** The node did not take the request: it was never logged. Retryable. */
         case Busy;
 
         /** The node failed: the outcome may be unknown. */
@@ -2712,5 +2728,11 @@ namespace RatchetRelay\Exception {
 
         /** The node saved its member list and restarts as a member. Retryable. */
         case Founded;
+
+        /**
+         * The node is stopping and did not take the request. Retryable on another node: the next
+         * request of the client goes to another node.
+         */
+        case Stopping;
     }
 }

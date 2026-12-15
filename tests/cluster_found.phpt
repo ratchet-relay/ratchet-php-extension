@@ -77,7 +77,8 @@ var_dump(array_map(fn($a) => $cluster->nodes()->health(NodeAddress::parse($a))->
 $settings = $cluster->settings()->get();
 var_dump($settings->minVoters(), $settings->maxGroups(), $settings->maxFrameBytes() === ClusterSettings::defaults()->maxFrameBytes());
 
-[$cgroup, $default] = $cluster->groups()->list();
+/* The default group opens a moment after the founding, like the other data groups. */
+[$cgroup, $default] = until(fn() => $cluster->groups()->list(), fn($g) => $g[1]->leader() !== null);
 var_dump($cgroup->name(), $cgroup->isClusterGroup(), count($cgroup->voters()), $cgroup->learners(), $cgroup->leader() !== null, $cgroup->isDegraded());
 var_dump($default->name(), $default->isDefaultGroup(), count($default->members()), in_array((string) $default->leader()->address(), $first, true));
 

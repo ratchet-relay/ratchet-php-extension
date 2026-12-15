@@ -15,7 +15,7 @@ use RatchetRelay\Exception\ServerException;
 /* The busy node presents the certificate of the standalone server. */
 $tls = getenv('RATCHET_TEST_WORK_DIR') . '/standalone/tls';
 $busy = proc_open(
-    [PHP_BINARY, '-n', __DIR__ . '/busy_node.inc', "$tls/node.crt", "$tls/node.key"],
+    [PHP_BINARY, '-n', __DIR__ . '/refusing_node.inc', "$tls/node.crt", "$tls/node.key"],
     [0 => ['pipe', 'r'], 1 => ['pipe', 'w']],
     $pipes,
 );

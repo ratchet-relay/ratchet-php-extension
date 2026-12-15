@@ -33,7 +33,7 @@ bool(true)
 bool(true)
 bool(true)
 bool(false)
-43 cases, retryable: NoLeader Busy NotAccepting NotCaughtUp MemberIsLeader Forming Founded
+44 cases, retryable: NoLeader Busy NotAccepting NotCaughtUp MemberIsLeader Forming Founded Stopping
 bool(true)
 string(7) "refused"
 enum(RatchetRelay\Exception\ErrorCode::Denied)

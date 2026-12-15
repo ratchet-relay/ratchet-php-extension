@@ -1,10 +1,11 @@
 <?php
 /*
- * A node that answers BUSY to every request, as a node does that does not have the group of the
- * topic open and has no other node to name. It answers the hello as a server does, and holds any
- * number of connections at once.
+ * A node that refuses every request with one error code: BUSY (6) by default, as a node does that
+ * does not have the group of the topic open and has no other node to name, or STOPPING (43), as a
+ * node does that stops. It answers the hello as a server does, and holds any number of connections
+ * at once.
  *
- *   php -n busy_node.inc CERT KEY
+ *   php -n refusing_node.inc CERT KEY [CODE]
  *
  * It prints its port on a line of its own, then serves until its standard input closes.
  */
@@ -14,7 +15,6 @@ const FRAME_SERVER_HELLO = 17;
 const FRAME_ERROR = 18;
 const FRAME_PING = 44;
 const FRAME_PONG = 45;
-const ERR_BUSY = 6;
 
 /* Header: version (1), type (1), reserved (2), group id (4), body length (4), CRC32C (4). */
 function frame(int $type, string $body): string
@@ -64,11 +64,13 @@ function serve($conn): bool
         FRAME_CLIENT_HELLO => frame(FRAME_SERVER_HELLO,
             pack('vvVPVVVVV', 1, 0, 0, 1, 1 << 20, 4 << 20, 1 << 20, 1000, 30000)),
         FRAME_PING => frame(FRAME_PONG, $body),
-        default => frame(FRAME_ERROR, pack('Vvv', unpack('V', $body)[1], ERR_BUSY, 0)),
+        default => frame(FRAME_ERROR, pack('Vvv', unpack('V', $body)[1], ERROR_CODE, 0)),
     };
 
     return fwrite($conn, $reply) === strlen($reply);
 }
+
+define('ERROR_CODE', (int) ($argv[3] ?? 6));
 
 $context = stream_context_create(['ssl' => [
     'local_cert' => $argv[1],

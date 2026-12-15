@@ -21,13 +21,14 @@
 _Static_assert(RRC_HEALTH_OK == 0 && RRC_HEALTH_DEGRADED == 1 && RRC_HEALTH_UNHEALTHY == 2,
                "state_cases is in value order");
 _Static_assert(RRC_HEALTH_EXT_MISSING == 1 && RRC_HEALTH_APPLY_STOPPED == 2 &&
-                   RRC_HEALTH_GROUP_NOT_OPEN == 4,
+                   RRC_HEALTH_GROUP_NOT_OPEN == 4 && RRC_HEALTH_CLUSTER_HELD_OUT == 8,
                "reason_cases is in bit order");
 
 static const char *const state_cases[] = {"Ok", "Degraded", "Unhealthy"};
-static const char *const reason_cases[] = {"ExtensionMissing", "ApplyStopped", "GroupNotOpen"};
+static const char *const reason_cases[] = {"ExtensionMissing", "ApplyStopped", "GroupNotOpen",
+                                           "ClusterHeldOut"};
 
-#define REASON_COUNT 3u
+#define REASON_COUNT 4u
 #define REASON_KNOWN ((1u << REASON_COUNT) - 1u)
 
 /* Property helpers. The classes are final and have no parent, so the class is the scope. */
@@ -358,6 +359,17 @@ static void nodes_health(INTERNAL_FUNCTION_PARAMETERS)
 enum { WANT_MEMBER, WANT_VOTER, WANT_GONE };
 
 /*
+ * A read of a wait after an accepted change got NO_LEADER, BUSY or STOPPING: the node did not take
+ * it. The library answers that at once and no longer waits out an election, which a change such
+ * as a leader transfer or a promotion can start. The change stands, so the wait reads again until
+ * its deadline.
+ */
+static bool read_not_taken(const rrc_conn_t *conn, rrc_status_t rc)
+{
+	return rc == RRC_ERR_SERVER && conn != NULL && rrc_not_taken(rc, rrc_last_server_error(conn));
+}
+
+/*
  * After the leader accepted a membership change: read the node list until it shows the change.
  * With rv, the row of the node is stored there. False with an exception: a failed read, or a
  * ChangePendingException when timeout_ms passed first.
@@ -372,32 +384,35 @@ static bool node_wait(zend_object *client, rrc_conn_t *conn, int32_t id, int wan
 		size_t count = 0;
 		rrc_status_t rc = rrc_node_list(conn, &nodes, &count);
 
-		if (!ratchet_client_finish(client, rc, what, 0)) {
-			return false;
-		}
-
-		const rrc_node_t *found = NULL;
-
-		for (size_t i = 0; i < count; i++) {
-			if (nodes[i].id == id) {
-				found = &nodes[i];
-				break;
+		if (!read_not_taken(conn, rc)) {
+			if (!ratchet_client_finish(client, rc, what, 0)) {
+				return false;
 			}
-		}
 
-		bool done = want == WANT_GONE ? found == NULL
-		                              : found != NULL && (want == WANT_MEMBER || found->voting);
+			const rrc_node_t *found = NULL;
 
-		if (done) {
-			if (rv != NULL && found != NULL) {
-				node_info_new(rv, found);
+			for (size_t i = 0; i < count; i++) {
+				if (nodes[i].id == id) {
+					found = &nodes[i];
+					break;
+				}
+			}
+
+			bool done = want == WANT_GONE
+			                ? found == NULL
+			                : found != NULL && (want == WANT_MEMBER || found->voting);
+
+			if (done) {
+				if (rv != NULL && found != NULL) {
+					node_info_new(rv, found);
+				}
+
+				rrc_node_free(nodes);
+				return true;
 			}
 
 			rrc_node_free(nodes);
-			return true;
 		}
-
-		rrc_node_free(nodes);
 
 		if (zend_hrtime() >= deadline) {
 			zend_throw_exception_ex(
@@ -989,12 +1004,14 @@ static void settings_set(INTERNAL_FUNCTION_PARAMETERS, uint32_t i)
 
 		rc = rrc_cluster_settings(conn, &s);
 
-		if (!ratchet_client_finish(client, rc, what, 0)) {
-			RETURN_THROWS();
-		}
+		if (!read_not_taken(conn, rc)) {
+			if (!ratchet_client_finish(client, rc, what, 0)) {
+				RETURN_THROWS();
+			}
 
-		if (*setting_field(&s, i) == (uint64_t) value) {
-			break;
+			if (*setting_field(&s, i) == (uint64_t) value) {
+				break;
+			}
 		}
 
 		if (zend_hrtime() >= deadline) {

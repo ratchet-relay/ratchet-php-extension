@@ -203,7 +203,7 @@ static rrc_status_t client_open(ratchet_client_t *c)
 	/* After a fork the connection belongs to the parent. */
 	c->conn = NULL;
 
-	/* An idle connection may be on the node that answered BUSY. */
+	/* An idle connection may be on the node that answered BUSY or STOPPING. */
 	if (c->persistent && !c->skip_pool) {
 		c->conn = pool_take(c->pool_key);
 
@@ -234,10 +234,11 @@ static void client_release(ratchet_client_t *c)
 }
 
 /*
- * The node of the connection answered BUSY to a request for a topic. A node that does not have the
- * group of the topic open answers that, with no other node to name, until an admin repairs it: a
- * retry must go to another node. Close the connection, and start the next connect at the node
- * after this one in the list (this one comes last), or at the next one when a redirect led here.
+ * The next request must go to another node. Two answers ask for that: STOPPING, from a node that
+ * stops, and BUSY to a request for a topic, from a node that does not have the group of the topic
+ * open (it answers that, with no other node to name, until an admin repairs it). Close the
+ * connection, and start the next connect at the node after this one in the list (this one comes
+ * last), or at the next one when a redirect led here.
  */
 static void client_move_on(ratchet_client_t *c)
 {
@@ -617,7 +618,8 @@ ZEND_METHOD(RatchetRelay_Client, send)
 
 	if (status_breaks(rc)) {
 		client_drop(c);
-	} else if (rc == RRC_ERR_SERVER && server_error == RRC_SRV_BUSY) {
+	} else if (rc == RRC_ERR_SERVER &&
+	           (server_error == RRC_SRV_BUSY || server_error == RRC_SRV_STOPPING)) {
 		client_move_on(c);
 	}
 
@@ -718,8 +720,9 @@ bool ratchet_client_finish(zend_object *obj, rrc_status_t rc, const char *what, 
 
 	if (status_breaks(rc)) {
 		client_drop(c);
-	} else if (rc == RRC_ERR_SERVER && server_error == RRC_SRV_BUSY &&
-	           (flags & RATCHET_FINISH_MOVE_ON_BUSY) != 0) {
+	} else if (rc == RRC_ERR_SERVER &&
+	           (server_error == RRC_SRV_STOPPING ||
+	            (server_error == RRC_SRV_BUSY && (flags & RATCHET_FINISH_MOVE_ON_BUSY) != 0))) {
 		client_move_on(c);
 	}
 
