@@ -68,6 +68,15 @@ pie install 'ratchetrelay/ratchet-client:*@dev' --with-ratchet=/path/to/ratchet-
 
 PIE does not install `librr_client` or `librr_protobuf`.
 
+The extension needs a ratchet-server at least as new as these commits, which the version of
+`librr_client` does not show yet, so the build cannot check them:
+
+- `librr_client` at [7f8e24b](https://github.com/ratchet-relay/ratchet-server/commit/7f8e24b) or
+  later. With an older library, a subscription crashes the process when a node refuses its hello,
+  as a node that stops does in a rolling restart.
+- `rrd` at [9fe9e03](https://github.com/ratchet-relay/ratchet-server/commit/9fe9e03) or later for
+  `Delivery::isRedelivered()`. An older server never sets the flag, so it is always false.
+
 For the protobuf schema classes, also build the server target `rr_protobuf_lib` and add
 `--enable-ratchet-protobuf` to `./configure` or to `pie install`.
 
@@ -149,6 +158,11 @@ subscription.
   than three keepalive periods of the server (`client_keepalive_ms`, 30 seconds by default) on one
   batch loses the connection: the next `take()` opens the subscription again, and the messages of
   that batch come again.
+- `seek()` is absolute, so it is safe to repeat. A seek on a lost connection, or on a node that
+  stops, opens the subscription again and seeks once more. A seek that the node answers with `Busy`
+  (it holds another request that waits for its log entry, such as another seek) is tried again
+  after a short pause. Both happen within the `timeoutMs` of the client. Here the extension differs
+  from the Java SDK, which throws `Busy` from a seek.
 - A subscription has a connection of its own, which is never persistent: it ends with `close()`, or
   when the subscription and its batches are gone. Consuming is meant for long-running CLI workers;
   in FPM a subscription ends with the request.
@@ -349,7 +363,8 @@ to go to.
 
 A subscription is the exception: it is state the extension holds, and opening it again is always
 safe. So `take()` rides out a lost connection, `Stopping`, `NoLeader` and `Busy` by itself, within
-its timeout, as described in [Consuming](#consuming).
+its timeout, and `seek()` rides out a lost connection, `Stopping` and `Busy` within the timeout of
+the client, as described in [Consuming](#consuming).
 
 ## Connections
 

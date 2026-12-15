@@ -1,5 +1,5 @@
 /* This is a generated file, edit ratchet.stub.php instead.
- * Stub hash: 2dfb235afed742ba4f5afdae66d4b72664648eb9 */
+ * Stub hash: 0558c5dd4175f2bcee410a087f496d9698caac2a */
 
 #include "zend_enum.h"
 

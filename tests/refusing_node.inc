@@ -5,10 +5,12 @@
  * node does that stops. It answers the hello as a server does, and holds any number of connections
  * at once.
  *
- *   php -n refusing_node.inc CERT KEY [CODE [MODE]]
+ *   php -n refusing_node.inc CERT KEY [CODE [MODE [COUNT]]]
  *
  * MODE "hello" refuses the hello too, with CODE. MODE "silent" answers the hello and pings, and
- * never answers a request.
+ * never answers a request. MODE "seek" opens any subscription, refuses the first COUNT seeks of
+ * all connections with CODE (every one when COUNT is left out) and takes the ones after, ignores
+ * acks, and prints "refused" or "moved" on a line for each seek.
  *
  * It prints its port on a line of its own, then serves until its standard input closes.
  */
@@ -16,6 +18,11 @@
 const FRAME_CLIENT_HELLO = 16;
 const FRAME_SERVER_HELLO = 17;
 const FRAME_ERROR = 18;
+const FRAME_SUBSCRIBE = 37;
+const FRAME_SUBSCRIBE_OK = 38;
+const FRAME_ACK = 41;
+const FRAME_SEEK = 42;
+const FRAME_SEEK_OK = 43;
 const FRAME_PING = 44;
 const FRAME_PONG = 45;
 
@@ -71,6 +78,32 @@ function serve($conn): bool
         return true;
     }
 
+    if (MODE === 'seek' && $type === FRAME_ACK) {
+        return true;
+    }
+
+    if (MODE === 'seek' && $type === FRAME_SUBSCRIBE) {
+        // request id, subscription id, generation, cursor, batch max messages, batch max bytes,
+        // flags, reserved
+        $reply = frame(FRAME_SUBSCRIBE_OK, pack('VVVPVVvv', unpack('V', $body)[1], 1,
+            $GLOBALS['generation'], 0, 100, 1 << 20, 0, 0));
+
+        return fwrite($conn, $reply) === strlen($reply);
+    }
+
+    if (MODE === 'seek' && $type === FRAME_SEEK) {
+        $refuse = SEEK_REFUSALS < 0 || $GLOBALS['seeks']++ < SEEK_REFUSALS;
+
+        echo $refuse ? "refused\n" : "moved\n";
+        fflush(STDOUT);
+
+        // A seek starts a new generation: request id, generation, cursor.
+        $reply = $refuse ? frame(FRAME_ERROR, pack('Vvv', unpack('V', $body)[1], ERROR_CODE, 0))
+            : frame(FRAME_SEEK_OK, pack('VVP', unpack('V', $body)[1], ++$GLOBALS['generation'], 0));
+
+        return fwrite($conn, $reply) === strlen($reply);
+    }
+
     $reply = match ($type) {
         // version 1, capabilities 0, session id, max message, max frame body, transaction max
         // bytes, transaction max messages, transaction timeout ms
@@ -85,6 +118,10 @@ function serve($conn): bool
 
 define('ERROR_CODE', (int) ($argv[3] ?? 6));
 define('MODE', $argv[4] ?? '');
+define('SEEK_REFUSALS', (int) ($argv[5] ?? -1));
+
+$seeks = 0;
+$generation = 1;
 
 $context = stream_context_create(['ssl' => [
     'local_cert' => $argv[1],

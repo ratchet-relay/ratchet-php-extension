@@ -484,10 +484,16 @@ namespace RatchetRelay\Messaging {
          * is refused with BadRequest is tried again until that second is over: a standby is
          * refused after it.
          *
+         * A seek that the server answers with Busy is tried again on the same connection, with a
+         * short pause between tries, within the timeout of the client. A node answers Busy while
+         * it holds another request that waits for its log entry: another seek, or a change of
+         * topics or ACL rules. The Java SDK throws Busy at once instead.
+         *
          * @throws \RatchetRelay\Exception\ServerException when the server refuses: BadRequest
          *         while another consumer of the name is the active one, or for a sequence after
          *         the end; CursorBehindRetention for a sequence that is no longer kept; Denied;
-         *         NoLeader and Busy (retryable): seek again. A refusal keeps the subscription
+         *         NoLeader (retryable), and Busy (retryable) when it lasts for the timeout of the
+         *         client: seek again. A refusal keeps the subscription
          * @throws \RatchetRelay\Exception\SubscriptionEndedException as take()
          * @throws \RatchetRelay\Exception\ConnectionException when no node could be reached
          *         within the timeout of the client
