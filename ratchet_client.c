@@ -34,7 +34,8 @@ typedef struct ratchet_client {
 	bool constructed;
 	bool closed;
 	bool persistent;
-	bool skip_pool; /* the next connection is a new one: its node answered BUSY */
+	bool skip_pool; /* the next connection is a new one: its node answered BUSY or STOPPING */
+	int connect_error; /* the code of the last node that refused a connect, else RRC_SRV_NONE */
 	rrc_server_info_t info; /* what the server sent at the last connect */
 	zend_string *pool_key;
 	ratchet_node_t *nodes;
@@ -153,10 +154,16 @@ static void client_drop(ratchet_client_t *c)
 	c->conn = NULL;
 }
 
-/* Connect to the first node that answers, from first_node on and round to the ones before it. */
+/*
+ * Connect to the first node that answers, from first_node on and round to the ones before it. A
+ * node that refuses the hello (STOPPING, NOT_ACCEPTING) is passed over; when every node fails,
+ * connect_error keeps the code of the last refusal for throw_connect.
+ */
 static rrc_status_t client_connect(ratchet_client_t *c)
 {
 	rrc_status_t rc = RRC_ERR_IO;
+
+	c->connect_error = RRC_SRV_NONE;
 
 	for (uint32_t k = 0; k < c->node_count; k++) {
 		uint32_t i = (c->first_node + k) % c->node_count;
@@ -171,7 +178,9 @@ static rrc_status_t client_connect(ratchet_client_t *c)
 		opts.timeout_ms = c->timeout_ms;
 		opts.max_redirects = c->max_redirects;
 
-		rc = rrc_connect(&opts, &c->conn);
+		int server_error = RRC_SRV_NONE;
+
+		rc = rrc_connect_ex(&opts, &c->conn, &server_error);
 
 		if (rc == RRC_OK) {
 			c->conn_pid = getpid();
@@ -182,6 +191,10 @@ static rrc_status_t client_connect(ratchet_client_t *c)
 		}
 
 		c->conn = NULL;
+
+		if (rc == RRC_ERR_SERVER) {
+			c->connect_error = server_error;
+		}
 
 		/* The other nodes would give the same answer. */
 		if (rc == RRC_ERR_TLS || rc == RRC_ERR_IDENTITY || rc == RRC_ERR_ARG ||
@@ -203,15 +216,20 @@ static rrc_status_t client_open(ratchet_client_t *c)
 	/* After a fork the connection belongs to the parent. */
 	c->conn = NULL;
 
-	/* An idle connection may be on the node that answered BUSY or STOPPING. */
+	/*
+	 * An idle connection may be on the node that answered BUSY or STOPPING. The pool does not keep
+	 * connections apart by their timeout: each one takes the timeout of the client that takes it.
+	 */
 	if (c->persistent && !c->skip_pool) {
-		c->conn = pool_take(c->pool_key);
+		while ((c->conn = pool_take(c->pool_key)) != NULL) {
+			if (rrc_set_timeout(c->conn, c->timeout_ms) == RRC_OK) {
+				c->conn_pid = getpid();
+				c->last_reply = 0;
+				c->info = *rrc_server_info(c->conn);
+				return RRC_OK;
+			}
 
-		if (c->conn != NULL) {
-			c->conn_pid = getpid();
-			c->last_reply = 0;
-			c->info = *rrc_server_info(c->conn);
-			return RRC_OK;
+			rrc_close(c->conn);
 		}
 	}
 
@@ -269,8 +287,8 @@ static bool status_breaks(rrc_status_t rc)
 	       rc == RRC_ERR_TLS || rc == RRC_ERR_IDENTITY;
 }
 
-/* The connect of a client failed: throw for it. A refusal at the hello has no code to read. */
-static void throw_connect(rrc_status_t rc)
+/* The connect of a client failed: throw for it, with the code of a node that refused the hello. */
+static void throw_connect(const ratchet_client_t *c, rrc_status_t rc)
 {
 	if (rc == RRC_ERR_ARG) {
 		zend_throw_exception_ex(ratchet_ce_tls_exception, 0,
@@ -278,7 +296,7 @@ static void throw_connect(rrc_status_t rc)
 		return;
 	}
 
-	ratchet_throw_status(rc, RRC_SRV_NONE, NULL, "connect");
+	ratchet_throw_status(rc, c->connect_error, NULL, "connect");
 }
 
 /* The object */
@@ -426,8 +444,6 @@ static zend_string *client_pool_key(const ratchet_client_t *c)
 	smart_str_appendc(&key, '\0');
 	smart_str_append(&key, c->server_id);
 	smart_str_appendc(&key, '\0');
-	smart_str_append_unsigned(&key, c->timeout_ms);
-	smart_str_appendc(&key, '\0');
 	smart_str_append_unsigned(&key, c->max_redirects);
 
 	return smart_str_extract(&key);
@@ -502,7 +518,7 @@ ZEND_METHOD(RatchetRelay_Client, __construct)
 	rrc_status_t rc = client_open(c);
 
 	if (rc != RRC_OK) {
-		throw_connect(rc);
+		throw_connect(c, rc);
 		RETURN_THROWS();
 	}
 
@@ -562,7 +578,7 @@ ZEND_METHOD(RatchetRelay_Client, send)
 	rrc_status_t rc = client_open(c);
 
 	if (rc != RRC_OK) {
-		throw_connect(rc);
+		throw_connect(c, rc);
 		RETURN_THROWS();
 	}
 
@@ -587,7 +603,7 @@ ZEND_METHOD(RatchetRelay_Client, send)
 		rc = client_connect(c);
 
 		if (rc != RRC_OK) {
-			throw_connect(rc);
+			throw_connect(c, rc);
 			RETURN_THROWS();
 		}
 
@@ -692,7 +708,7 @@ rrc_conn_t *ratchet_client_acquire(zend_object *obj)
 	}
 
 	if (rc != RRC_OK) {
-		throw_connect(rc);
+		throw_connect(c, rc);
 		return NULL;
 	}
 

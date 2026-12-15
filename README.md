@@ -290,8 +290,10 @@ to go to.
 ## Connections
 
 With `persistent: true` (the default) a client takes its connection from a pool that the PHP
-process keeps, and gives it back when the client is closed or goes away. The pool is per process,
-and per thread in a thread-safe build.
+process keeps, and gives it back when the client is closed or goes away. Clients with the same
+nodes, TLS files, server identity and `maxRedirects` share the pool; a connection taken from it
+uses the `timeoutMs` of the client that takes it. The pool is per process, and per thread in a
+thread-safe build.
 
 | ini entry | Default | Meaning |
 |---|---|---|

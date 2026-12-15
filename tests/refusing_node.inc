@@ -5,7 +5,10 @@
  * node does that stops. It answers the hello as a server does, and holds any number of connections
  * at once.
  *
- *   php -n refusing_node.inc CERT KEY [CODE]
+ *   php -n refusing_node.inc CERT KEY [CODE [MODE]]
+ *
+ * MODE "hello" refuses the hello too, with CODE. MODE "silent" answers the hello and pings, and
+ * never answers a request.
  *
  * It prints its port on a line of its own, then serves until its standard input closes.
  */
@@ -58,6 +61,16 @@ function serve($conn): bool
         return false;
     }
 
+    if ($type === FRAME_CLIENT_HELLO && MODE === 'hello') {
+        $reply = frame(FRAME_ERROR, pack('Vvv', 0, ERROR_CODE, 0));
+
+        return fwrite($conn, $reply) === strlen($reply);
+    }
+
+    if ($type !== FRAME_CLIENT_HELLO && $type !== FRAME_PING && MODE === 'silent') {
+        return true;
+    }
+
     $reply = match ($type) {
         // version 1, capabilities 0, session id, max message, max frame body, transaction max
         // bytes, transaction max messages, transaction timeout ms
@@ -71,6 +84,7 @@ function serve($conn): bool
 }
 
 define('ERROR_CODE', (int) ($argv[3] ?? 6));
+define('MODE', $argv[4] ?? '');
 
 $context = stream_context_create(['ssl' => [
     'local_cert' => $argv[1],
