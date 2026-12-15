@@ -586,7 +586,7 @@ ZEND_METHOD(RatchetRelay_Client, send)
 	int result = RRC_PUBLISH_OK;
 
 	rc = rrc_publish(c->conn, ZSTR_VAL(topic), id_bytes, NULL, 0, Z_STRVAL_P(value),
-	                 Z_STRLEN_P(value), &result);
+	                 Z_STRLEN_P(value), NULL, 0, &result);
 
 	/*
 	 * The server closes a connection that was silent for too long, and nothing answers its pings
@@ -603,7 +603,7 @@ ZEND_METHOD(RatchetRelay_Client, send)
 		}
 
 		rc = rrc_publish(c->conn, ZSTR_VAL(topic), id_bytes, NULL, 0, Z_STRVAL_P(value),
-		                 Z_STRLEN_P(value), &result);
+		                 Z_STRLEN_P(value), NULL, 0, &result);
 	}
 
 	if (rc == RRC_OK || rc == RRC_ERR_SERVER || rc == RRC_ERR_REJECTED) {

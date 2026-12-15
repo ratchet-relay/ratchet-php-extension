@@ -139,9 +139,9 @@ function serve($conn): bool
 
     $reply = match ($type) {
         // version 1, capabilities 0, session id, max message, max frame body, transaction max
-        // bytes, transaction max messages, transaction timeout ms
+        // bytes, transaction max messages, transaction timeout ms, max in flight
         FRAME_CLIENT_HELLO => frame(FRAME_SERVER_HELLO,
-            pack('vvVPVVVVV', 1, 0, 0, 1, 1 << 20, 4 << 20, 1 << 20, 1000, 30000)),
+            pack('vvVPVVVVVV', 1, 0, 0, 1, 1 << 20, 4 << 20, 1 << 20, 1000, 30000, 16)),
         FRAME_PING => frame(FRAME_PONG, $body),
         default => frame(FRAME_ERROR, pack('Vvv', unpack('V', $body)[1], ERROR_CODE, 0)),
     };
