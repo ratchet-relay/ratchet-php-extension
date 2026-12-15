@@ -109,6 +109,20 @@ static PHP_GSHUTDOWN_FUNCTION(ratchet)
 
 static PHP_MINIT_FUNCTION(ratchet)
 {
+	/* The API of librr_client is unstable until the wire format is frozen: a library of
+	   another version than the header may lay out its structs otherwise. Refuse to load
+	   rather than read them wrong. */
+	uint32_t loaded = rrc_version();
+
+	if (loaded != RRC_VERSION) {
+		php_error_docref(NULL, E_CORE_WARNING,
+		    "The loaded librr_client is version %u.%u, but the extension was built against "
+		    "version %u.%u: rebuild the extension against the library it loads",
+		    (unsigned) (loaded >> 16), (unsigned) (loaded & 0xFFFF),
+		    (unsigned) RRC_VERSION_MAJOR, (unsigned) RRC_VERSION_MINOR);
+		return FAILURE;
+	}
+
 	REGISTER_INI_ENTRIES();
 
 	ratchet_ce_client =
@@ -238,14 +252,19 @@ static PHP_MSHUTDOWN_FUNCTION(ratchet)
 static PHP_MINFO_FUNCTION(ratchet)
 {
 	char idle[32];
+	char library[32];
+	uint32_t loaded = rrc_version();
 
 	snprintf(idle, sizeof(idle), ZEND_LONG_FMT, RATCHET_G(pool_count));
+	snprintf(library, sizeof(library), "%u.%u", (unsigned) (loaded >> 16),
+	    (unsigned) (loaded & 0xFFFF));
 
 	php_info_print_table_start();
 	php_info_print_table_row(2, "Ratchet client", "enabled");
 	php_info_print_table_row(2, "Extension version", PHP_RATCHET_VERSION);
 	php_info_print_table_row(2, "librr_client headers",
 	    RATCHET_STR(RRC_VERSION_MAJOR) "." RATCHET_STR(RRC_VERSION_MINOR));
+	php_info_print_table_row(2, "librr_client library", library);
 	php_info_print_table_row(2, "Idle persistent connections", idle);
 	php_info_print_table_end();
 
