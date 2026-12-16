@@ -298,8 +298,8 @@ namespace RatchetRelay {
 namespace RatchetRelay\Messaging {
 
     /**
-     * A message to publish: an id and a value. The value is any bytes: the application serializes
-     * it.
+     * A message to publish: an id, a value and its headers. The value is any bytes: the
+     * application serializes it.
      *
      * @strict-properties
      */
@@ -309,13 +309,32 @@ namespace RatchetRelay\Messaging {
 
         private readonly string $value;
 
-        public function __construct(MessageId $id, string $value) {}
+        private readonly array $headers;
+
+        /**
+         * @param array<string, string> $headers at most 8, name => value, sent in their order. A
+         *        name is 1 to 32 bytes of letters, digits, '.', '_' and '-', and names that start
+         *        with "rr." in any case are the broker's. A value is any bytes, at most 512.
+         *        Header bytes do not count against the topic's maximum message size.
+         * @throws \ValueError when there are more than 8 headers, or a name or a value breaks
+         *         these rules
+         * @throws \TypeError when a value is not a string
+         */
+        public function __construct(MessageId $id, string $value, array $headers = []) {}
 
         /** The id, which the server uses to drop a message it already has. */
         public function id(): MessageId {}
 
         /** The value, possibly empty. */
         public function value(): string {}
+
+        /**
+         * The headers, name => value, in their order. A name of digits alone is an int key, as
+         * PHP makes it.
+         *
+         * @return array<string, string>
+         */
+        public function headers(): array {}
     }
 
     /**
@@ -605,6 +624,22 @@ namespace RatchetRelay\Messaging {
          * (2026-12-15) marks no message of a batch, so there this is always false.
          */
         public function isRedelivered(): bool {}
+
+        /**
+         * The headers of the message, name => value, in the order the publisher sent them. A name
+         * of digits alone is an int key, as PHP makes it. Names that start with "rr." are the
+         * broker's; the broker adds none today. A server that still took a repeated name keeps
+         * here the first value of that name.
+         *
+         * @return array<string, string>
+         */
+        public function headers(): array {}
+
+        /**
+         * The value of the first header with this name, or null when there is none. Names are
+         * compared byte for byte, so case matters.
+         */
+        public function header(string $name): ?string {}
 
         /** Whether this is the first message of its transaction. A message published alone is both. */
         public function isTransactionStart(): bool {}

@@ -346,22 +346,115 @@ void ratchet_server_limits_new(zval *rv, const rrc_server_info_t *info)
 	zend_update_property_long(ce, obj, ZEND_STRL("transactionTimeoutMs"), info->txn_timeout_ms);
 }
 
+/* Headers: the rules of librr_client and the server for a header to publish. */
+static bool header_name_valid(const zend_string *name)
+{
+	size_t len = ZSTR_LEN(name);
+	const char *p = ZSTR_VAL(name);
+
+	if (len == 0 || len > RRC_HEADER_NAME_MAX) {
+		return false;
+	}
+
+	for (size_t i = 0; i < len; i++) {
+		char ch = p[i];
+
+		if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
+		      ch == '.' || ch == '_' || ch == '-')) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+static bool header_name_is_brokers(const zend_string *name)
+{
+	size_t prefix = sizeof(RRC_HEADER_BROKER_PREFIX) - 1;
+
+	return ZSTR_LEN(name) >= prefix &&
+	       zend_binary_strncasecmp(ZSTR_VAL(name), prefix, RRC_HEADER_BROKER_PREFIX, prefix,
+	                               prefix) == 0;
+}
+
 /* Message */
 
 ZEND_METHOD(RatchetRelay_Messaging_Message, __construct)
 {
 	zval *id;
 	zend_string *value;
+	HashTable *headers = NULL;
 
-	ZEND_PARSE_PARAMETERS_START(2, 2)
+	ZEND_PARSE_PARAMETERS_START(2, 3)
 		Z_PARAM_OBJECT_OF_CLASS(id, ratchet_ce_message_id)
 		Z_PARAM_STR(value)
+		Z_PARAM_OPTIONAL
+		Z_PARAM_ARRAY_HT(headers)
 	ZEND_PARSE_PARAMETERS_END();
+
+	zval list;
+
+	if (headers == NULL || zend_hash_num_elements(headers) == 0) {
+		ZVAL_EMPTY_ARRAY(&list);
+	} else {
+		if (zend_hash_num_elements(headers) > RRC_HEADERS_MAX) {
+			zend_argument_value_error(3, "must have at most %u headers",
+			                          (unsigned) RRC_HEADERS_MAX);
+			RETURN_THROWS();
+		}
+
+		/* A copy without references, so a change to the caller's array does not reach it. */
+		array_init_size(&list, zend_hash_num_elements(headers));
+
+		zend_ulong index;
+		zend_string *key;
+		zval *v;
+
+		ZEND_HASH_FOREACH_KEY_VAL(headers, index, key, v) {
+			zend_string *name = key != NULL ? zend_string_copy(key) : zend_long_to_str((zend_long) index);
+
+			ZVAL_DEREF(v);
+
+			if (!header_name_valid(name)) {
+				zend_argument_value_error(3, "must have names of 1 to %u bytes of letters, digits, "
+				                             "'.', '_' and '-', \"%s\" given",
+				                          (unsigned) RRC_HEADER_NAME_MAX, ZSTR_VAL(name));
+			} else if (header_name_is_brokers(name)) {
+				zend_argument_value_error(3, "must not have names that start with \"%s\" in any "
+				                             "case, \"%s\" given: those names are the broker's",
+				                          RRC_HEADER_BROKER_PREFIX, ZSTR_VAL(name));
+			} else if (Z_TYPE_P(v) != IS_STRING) {
+				zend_argument_type_error(3, "must have string values, %s given for \"%s\"",
+				                         zend_zval_value_name(v), ZSTR_VAL(name));
+			} else if (Z_STRLEN_P(v) > RRC_HEADER_VALUE_MAX) {
+				zend_argument_value_error(3, "must have values of at most %u bytes, \"%s\" has %zu",
+				                          (unsigned) RRC_HEADER_VALUE_MAX, ZSTR_VAL(name),
+				                          Z_STRLEN_P(v));
+			}
+
+			zend_string_release(name);
+
+			if (EG(exception)) {
+				zval_ptr_dtor(&list);
+				RETURN_THROWS();
+			}
+
+			Z_ADDREF_P(v);
+
+			if (key != NULL) {
+				zend_hash_add_new(Z_ARRVAL(list), key, v);
+			} else {
+				zend_hash_index_add_new(Z_ARRVAL(list), index, v);
+			}
+		} ZEND_HASH_FOREACH_END();
+	}
 
 	zend_object *this = Z_OBJ_P(ZEND_THIS);
 
 	zend_update_property(ratchet_ce_message, this, ZEND_STRL("id"), id);
 	zend_update_property_str(ratchet_ce_message, this, ZEND_STRL("value"), value);
+	zend_update_property(ratchet_ce_message, this, ZEND_STRL("headers"), &list);
+	zval_ptr_dtor(&list);
 }
 
 /* MessageId: an object with its 16 bytes in the struct, so no code can change them. */
@@ -674,6 +767,7 @@ RATCHET_ACCESSOR(RatchetRelay_ServerLimits, transactionTimeoutMs, "transactionTi
 
 RATCHET_ACCESSOR(RatchetRelay_Messaging_Message, id, "id")
 RATCHET_ACCESSOR(RatchetRelay_Messaging_Message, value, "value")
+RATCHET_ACCESSOR(RatchetRelay_Messaging_Message, headers, "headers")
 
 RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_SchemaVersion, version, "version")
 RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_SchemaVersion, state, "state")

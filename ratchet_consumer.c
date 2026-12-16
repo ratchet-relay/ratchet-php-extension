@@ -290,6 +290,7 @@ typedef struct ratchet_delivery {
 	bool txn_last;
 	uint8_t message_id[RRC_ID_BYTES];
 	zend_string *value;
+	zend_array *headers; /* name => value, the empty array when there are none */
 	zend_object std;
 } ratchet_delivery_t;
 
@@ -319,6 +320,10 @@ static void delivery_free(zend_object *obj)
 		zend_string_release(d->value);
 	}
 
+	if (d->headers != NULL) {
+		zend_array_release(d->headers);
+	}
+
 	zend_object_std_dtor(obj);
 }
 
@@ -338,6 +343,31 @@ static void delivery_new(zval *rv, const rrc_message_t *m)
 	memcpy(d->message_id, m->message_id, RRC_ID_BYTES);
 	d->value = m->value_len != 0 ? zend_string_init((const char *) m->value, m->value_len, 0)
 	                             : ZSTR_EMPTY_ALLOC();
+
+	if (m->header_count == 0) {
+		d->headers = (zend_array *) &zend_empty_array;
+		return;
+	}
+
+	d->headers = zend_new_array((uint32_t) m->header_count);
+
+	for (size_t i = 0; i < m->header_count; i++) {
+		rrc_header_t h;
+		zval zv;
+
+		/* The index is below header_count and m is not NULL: it cannot fail. */
+		if (rrc_message_header(m, i, &h) != RRC_OK) {
+			continue;
+		}
+
+		/* A name that repeats (a server that still took one) keeps its first value. */
+		if (zend_symtable_str_exists(d->headers, h.name, h.name_len)) {
+			continue;
+		}
+
+		ZVAL_STRINGL_FAST(&zv, h.value_len != 0 ? (const char *) h.value : "", h.value_len);
+		zend_symtable_str_update(d->headers, h.name, h.name_len, &zv);
+	}
 }
 
 /* A DateTimeImmutable in UTC, to the microsecond. */
@@ -366,6 +396,8 @@ static HashTable *delivery_debug_info(zend_object *obj, int *is_temp)
 	zend_hash_str_update(ht, ZEND_STRL("messageId"), &zv);
 	ZVAL_STR_COPY(&zv, d->value);
 	zend_hash_str_update(ht, ZEND_STRL("value"), &zv);
+	ZVAL_ARR(&zv, zend_array_dup(d->headers));
+	zend_hash_str_update(ht, ZEND_STRL("headers"), &zv);
 	ZVAL_LONG(&zv, d->schema_version);
 	zend_hash_str_update(ht, ZEND_STRL("schemaVersion"), &zv);
 	ZVAL_BOOL(&zv, d->redelivered);
@@ -409,6 +441,38 @@ ZEND_METHOD(RatchetRelay_Messaging_Delivery, value)
 	ZEND_PARSE_PARAMETERS_NONE();
 
 	RETURN_STR_COPY(delivery_from(Z_OBJ_P(ZEND_THIS))->value);
+}
+
+ZEND_METHOD(RatchetRelay_Messaging_Delivery, headers)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+
+	zend_array *headers = delivery_from(Z_OBJ_P(ZEND_THIS))->headers;
+
+	/* The shared empty array is immutable: it must not be returned as a counted one. */
+	if (zend_hash_num_elements(headers) == 0) {
+		RETURN_EMPTY_ARRAY();
+	}
+
+	GC_ADDREF(headers);
+	RETURN_ARR(headers);
+}
+
+ZEND_METHOD(RatchetRelay_Messaging_Delivery, header)
+{
+	zend_string *name;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_STR(name)
+	ZEND_PARSE_PARAMETERS_END();
+
+	zval *value = zend_symtable_find(delivery_from(Z_OBJ_P(ZEND_THIS))->headers, name);
+
+	if (value == NULL) {
+		RETURN_NULL();
+	}
+
+	RETURN_COPY(value);
 }
 
 ZEND_METHOD(RatchetRelay_Messaging_Delivery, schemaVersion)
