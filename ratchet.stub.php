@@ -269,13 +269,19 @@ namespace RatchetRelay {
 
         private readonly int $transactionTimeoutMs;
 
-        /** Makes a value by hand, for a test that fakes a server. */
+        private readonly int $maxInFlight;
+
+        /**
+         * Makes a value by hand, for a test that fakes a server. $maxInFlight defaults to 1, the
+         * value of a server that does not pipeline.
+         */
         public function __construct(
             int $maxMessageBytes,
             int $maxFrameBytes,
             int $transactionMaxBytes,
             int $transactionMaxMessages,
             int $transactionTimeoutMs,
+            int $maxInFlight = 1,
         ) {}
 
         /** The largest message the server takes, in bytes. A topic may set a lower limit. */
@@ -292,6 +298,13 @@ namespace RatchetRelay {
 
         /** How long an open transaction may last, in milliseconds. */
         public function transactionTimeoutMs(): int {}
+
+        /**
+         * How many requests a client may send on one connection before it must read a reply, 1 to
+         * 256 (the server's `client_max_in_flight`). Information only for now: the extension still
+         * sends one request at a time on a connection, because librr_client does not pipeline yet.
+         */
+        public function maxInFlight(): int {}
     }
 }
 

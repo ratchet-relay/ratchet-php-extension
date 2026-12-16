@@ -20,6 +20,8 @@ $client = ratchet_test_client(persistent: false);
 $limits = $client->serverLimits();
 var_dump($limits->maxMessageBytes() > 0, $limits->maxFrameBytes() > $limits->maxMessageBytes());
 var_dump($limits->transactionMaxBytes() > 0, $limits->transactionMaxMessages() > 0, $limits->transactionTimeoutMs() > 0);
+/* The server's default client_max_in_flight: scripts/local-rrd.sh does not set it. */
+var_dump($limits->maxInFlight());
 
 $message = ratchet_test_message('hello');
 var_dump($client->send($topic, $message));
@@ -81,6 +83,7 @@ bool(true)
 bool(true)
 bool(true)
 bool(true)
+int(16)
 enum(RatchetRelay\Messaging\PublishResult::Published)
 enum(RatchetRelay\Messaging\PublishResult::Duplicate)
 enum(RatchetRelay\Messaging\PublishResult::Published)

@@ -344,6 +344,7 @@ void ratchet_server_limits_new(zval *rv, const rrc_server_info_t *info)
 	zend_update_property_long(ce, obj, ZEND_STRL("transactionMaxMessages"),
 	                          info->txn_max_messages);
 	zend_update_property_long(ce, obj, ZEND_STRL("transactionTimeoutMs"), info->txn_timeout_ms);
+	zend_update_property_long(ce, obj, ZEND_STRL("maxInFlight"), info->max_in_flight);
 }
 
 /* Headers: the rules of librr_client and the server for a header to publish. */
@@ -764,6 +765,7 @@ RATCHET_ACCESSOR(RatchetRelay_ServerLimits, maxFrameBytes, "maxFrameBytes")
 RATCHET_ACCESSOR(RatchetRelay_ServerLimits, transactionMaxBytes, "transactionMaxBytes")
 RATCHET_ACCESSOR(RatchetRelay_ServerLimits, transactionMaxMessages, "transactionMaxMessages")
 RATCHET_ACCESSOR(RatchetRelay_ServerLimits, transactionTimeoutMs, "transactionTimeoutMs")
+RATCHET_ACCESSOR(RatchetRelay_ServerLimits, maxInFlight, "maxInFlight")
 
 RATCHET_ACCESSOR(RatchetRelay_Messaging_Message, id, "id")
 RATCHET_ACCESSOR(RatchetRelay_Messaging_Message, value, "value")
