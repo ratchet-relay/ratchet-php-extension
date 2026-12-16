@@ -138,6 +138,8 @@ if test "$PHP_RATCHET" != "no"; then
   dnl librr_client changes without a new version of its header: look for its newest symbol,
   dnl rrc_sample_header (ratchet-server 6da5263, where rrc_sample returned headers). It is newer
   dnl than the 40-byte SERVER_HELLO of 2459857, so a library that has it speaks that hello too.
+  dnl The refusal of a repeated header name (21405ea) brought no symbol: OutgoingMessage refuses
+  dnl a repeat itself, so an older library sends nothing the server refuses either.
   PHP_CHECK_LIBRARY([rr_client], [rrc_sample_header],
     [],
     [AC_MSG_ERROR([librr_client in $RATCHET_LIBDIR is too old: it has no rrc_sample_header. Build ratchet-server 6da5263 or later])],

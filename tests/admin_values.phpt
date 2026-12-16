@@ -39,6 +39,9 @@ var_dump($sample->headers(), $sample->header('trace-id'));
 /* Any number of headers and any names, the broker's too; case matters in header(). */
 $sample = new SampledMessage(5, new DateTimeImmutable('@1700000000.123456'), MessageId::fromParts('a'), 'v', 1, 0, ['trace-id' => 'abc', 'rr.hop' => '', '42' => 'n']);
 var_dump($sample->headers(), $sample->header('trace-id'), $sample->header('Trace-Id'), $sample->header('42'), $sample->header('none'));
+/* A value made by hand keeps a name that repeats in another case; header() finds the first. */
+$sample = new SampledMessage(5, new DateTimeImmutable('@1700000000'), MessageId::fromParts('a'), null, 0, 0, ['Trace-Id' => 'first', 'trace-id' => 'second']);
+var_dump(count($sample->headers()), $sample->header('TRACE-ID'), $sample->header('trace-id'));
 foreach ([['trace-id' => 7], [42 => null]] as $bad) {
     try {
         new SampledMessage(5, new DateTimeImmutable('@1700000000'), MessageId::fromParts('a'), null, 0, 0, $bad);
@@ -214,9 +217,12 @@ array(3) {
   string(1) "n"
 }
 string(3) "abc"
-NULL
+string(3) "abc"
 string(1) "n"
 NULL
+int(2)
+string(5) "first"
+string(5) "first"
 TypeError: RatchetRelay\Admin\SampledMessage::__construct(): Argument #7 ($headers) must have string values, int given for "trace-id"
 TypeError: RatchetRelay\Admin\SampledMessage::__construct(): Argument #7 ($headers) must have string values, null given for "42"
 int(9)

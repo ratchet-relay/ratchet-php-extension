@@ -378,13 +378,54 @@ static bool header_name_is_brokers(const zend_string *name)
 	                               prefix) == 0;
 }
 
+/*
+ * Header names compare without case, as the server compares them: ASCII only, never by the
+ * locale. A name of digits alone is an int key of the array.
+ */
+static bool header_key_equals(const zend_string *key, zend_ulong index, const char *name,
+                              size_t len)
+{
+	if (key != NULL) {
+		return zend_binary_strcasecmp(ZSTR_VAL(key), ZSTR_LEN(key), name, len) == 0;
+	}
+
+	char digits[MAX_LENGTH_OF_LONG + 1];
+	int n = snprintf(digits, sizeof(digits), ZEND_LONG_FMT, (zend_long) index);
+
+	return (size_t) n == len && memcmp(digits, name, len) == 0;
+}
+
+/*
+ * The first header whose name equals this one in any case, NULL when there is none. *key gets
+ * the name it was stored under when key is not NULL: NULL for an int key.
+ */
+static zval *header_lookup(HashTable *headers, const char *name, size_t len, zend_string **key)
+{
+	zend_ulong i;
+	zend_string *k;
+	zval *v;
+
+	ZEND_HASH_FOREACH_KEY_VAL(headers, i, k, v) {
+		if (header_key_equals(k, i, name, len)) {
+			if (key != NULL) {
+				*key = k;
+			}
+
+			ZVAL_DEREF(v);
+			return v;
+		}
+	} ZEND_HASH_FOREACH_END();
+
+	return NULL;
+}
+
 /* Headers of a received message: IncomingMessage and SampledMessage. */
 
 void ratchet_header_add(HashTable *headers, const rrc_header_t *h)
 {
 	zval zv;
 
-	if (zend_symtable_str_exists(headers, h->name, h->name_len)) {
+	if (header_lookup(headers, h->name, h->name_len, NULL) != NULL) {
 		return;
 	}
 
@@ -394,13 +435,7 @@ void ratchet_header_add(HashTable *headers, const rrc_header_t *h)
 
 zval *ratchet_header_find(HashTable *headers, zend_string *name)
 {
-	zval *value = zend_symtable_find(headers, name);
-
-	if (value != NULL) {
-		ZVAL_DEREF(value);
-	}
-
-	return value;
+	return header_lookup(headers, ZSTR_VAL(name), ZSTR_LEN(name), NULL);
 }
 
 /* OutgoingMessage */
@@ -438,6 +473,7 @@ ZEND_METHOD(RatchetRelay_Messaging_OutgoingMessage, __construct)
 
 		ZEND_HASH_FOREACH_KEY_VAL(headers, index, key, v) {
 			zend_string *name = key != NULL ? zend_string_copy(key) : zend_long_to_str((zend_long) index);
+			zend_string *seen_key;
 
 			ZVAL_DEREF(v);
 
@@ -456,6 +492,13 @@ ZEND_METHOD(RatchetRelay_Messaging_OutgoingMessage, __construct)
 				zend_argument_value_error(3, "must have values of at most %u bytes, \"%s\" has %zu",
 				                          (unsigned) RRC_HEADER_VALUE_MAX, ZSTR_VAL(name),
 				                          Z_STRLEN_P(v));
+			} else if (header_lookup(Z_ARRVAL(list), ZSTR_VAL(name), ZSTR_LEN(name), &seen_key) !=
+			           NULL) {
+				/* A PHP array holds a name once, so a repeat differs in case: a string key. */
+				zend_argument_value_error(3, "must not repeat a name in any case, \"%s\" repeats "
+				                             "\"%s\"",
+				                          ZSTR_VAL(name),
+				                          seen_key != NULL ? ZSTR_VAL(seen_key) : ZSTR_VAL(name));
 			}
 
 			zend_string_release(name);
@@ -795,6 +838,31 @@ RATCHET_ACCESSOR(RatchetRelay_ServerLimits, maxInFlight, "maxInFlight")
 RATCHET_ACCESSOR(RatchetRelay_Messaging_OutgoingMessage, id, "id")
 RATCHET_ACCESSOR(RatchetRelay_Messaging_OutgoingMessage, value, "value")
 RATCHET_ACCESSOR(RatchetRelay_Messaging_OutgoingMessage, headers, "headers")
+
+ZEND_METHOD(RatchetRelay_Messaging_OutgoingMessage, header)
+{
+	zend_string *name;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_STR(name)
+	ZEND_PARSE_PARAMETERS_END();
+
+	zval rv;
+	zval *headers = zend_read_property(ratchet_ce_outgoing_message, Z_OBJ_P(ZEND_THIS),
+	                                   ZEND_STRL("headers"), 0, &rv);
+
+	if (EG(exception)) {
+		RETURN_THROWS();
+	}
+
+	zval *value = ratchet_header_find(Z_ARRVAL_P(headers), name);
+
+	if (value == NULL) {
+		RETURN_NULL();
+	}
+
+	RETURN_COPY(value);
+}
 
 RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_SchemaVersion, version, "version")
 RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_SchemaVersion, state, "state")
