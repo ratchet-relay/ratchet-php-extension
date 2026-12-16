@@ -88,8 +88,8 @@ The extension needs a ratchet-server at least as new as these commits. The versi
   server, and an older extension cannot connect to a new one. Upgrade the servers and the
   extension together, and build the extension against the `librr_client` of the servers it talks
   to. `./configure` stops with an error for a library older than
-  [72343d1](https://github.com/ratchet-relay/ratchet-server/commit/72343d1), where `rrc_publish`
-  took headers.
+  [6da5263](https://github.com/ratchet-relay/ratchet-server/commit/6da5263), where `rrc_sample`
+  returned headers.
 - `rrd` at [9fe9e03](https://github.com/ratchet-relay/ratchet-server/commit/9fe9e03) or later for
   `IncomingMessage::isRedelivered()`. An older server never sets the flag, so it is always false.
 

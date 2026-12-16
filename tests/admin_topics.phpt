@@ -67,13 +67,15 @@ var_dump(ratchet_test_busy(fn() => $topics->update(new TopicChange($info, maxMes
 
 /* Sample: nothing, then a message, then one whose value does not fit. */
 var_dump($topics->sample($name));
-$message = ratchet_test_message(str_repeat('v', 1000));
+$message = new RatchetRelay\Messaging\OutgoingMessage(RatchetRelay\Messaging\MessageId::random(), str_repeat('v', 1000), ['trace-id' => 'abc', '42' => 'n']);
 ratchet_test_busy(fn() => $client->send($name, $message));
 $sample = $topics->sample($name);
 var_dump($sample->sequence(), $sample->messageId() == $message->id(), $sample->value() === $message->value(), $sample->valueSize(), $sample->schemaVersion());
+var_dump($sample->headers(), $sample->header('trace-id'), $sample->header('42'));
 var_dump(abs($sample->commitTime()->getTimestamp() - time()) < 300, $sample->commitTime()->getTimezone()->getName());
 $sample = $topics->sample($name, 100);
-var_dump($sample->value(), $sample->valueSize());
+/* The value is left out, the headers are not. */
+var_dump($sample->value(), $sample->valueSize(), $sample->headers() === $message->headers());
 attempt(fn() => $topics->sample($name, 0));
 attempt(fn() => $topics->sample('php-no-such-topic'));
 
@@ -158,10 +160,19 @@ bool(true)
 bool(true)
 int(1000)
 int(0)
+array(2) {
+  ["trace-id"]=>
+  string(3) "abc"
+  [42]=>
+  string(1) "n"
+}
+string(3) "abc"
+string(1) "n"
 bool(true)
 string(6) "+00:00"
 NULL
 int(1000)
+bool(true)
 ValueError: RatchetRelay\Admin\Topics::sample(): Argument #2 ($budgetBytes) must be from 1 to 4294967295
 RatchetRelay\Exception\ServerException: sample topic php-no-such-topic: unknown topic (code 11) UnknownTopic
 RatchetRelay\Exception\ServerException: preview the change of the extensions of topic php-admin-topics: an extension is not loaded on a node (code 23) ExtMissing
