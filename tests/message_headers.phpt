@@ -44,6 +44,13 @@ attempt(fn() => $m(['a' => str_repeat('x', 513)]));
 attempt(fn() => $m(['a' => 1]));
 attempt(fn() => $m(['a' => null]));
 attempt(fn() => $m(['x', 'y']));
+
+echo "names compare without case\n";
+attempt(fn() => $m(['trace-id' => 'a', 'Trace-Id' => 'b']));
+attempt(fn() => $m(['A' => '1', 'b' => '2', 'a' => '3']));
+$message = $m(['Trace-Id' => 'abc', '42' => 'n', '-1' => 'm']);
+var_dump(array_keys($message->headers()));
+var_dump($message->header('trace-id'), $message->header('TRACE-ID'), $message->header('42'), $message->header('-1'), $message->header('trace'), $message->header(''));
 ?>
 --EXPECT--
 a message keeps its headers in their order
@@ -74,3 +81,20 @@ ValueError: RatchetRelay\Messaging\OutgoingMessage::__construct(): Argument #3 (
 TypeError: RatchetRelay\Messaging\OutgoingMessage::__construct(): Argument #3 ($headers) must have string values, int given for "a"
 TypeError: RatchetRelay\Messaging\OutgoingMessage::__construct(): Argument #3 ($headers) must have string values, null given for "a"
 no error
+names compare without case
+ValueError: RatchetRelay\Messaging\OutgoingMessage::__construct(): Argument #3 ($headers) must not repeat a name in any case, "Trace-Id" repeats "trace-id"
+ValueError: RatchetRelay\Messaging\OutgoingMessage::__construct(): Argument #3 ($headers) must not repeat a name in any case, "a" repeats "A"
+array(3) {
+  [0]=>
+  string(8) "Trace-Id"
+  [1]=>
+  int(42)
+  [2]=>
+  int(-1)
+}
+string(3) "abc"
+string(3) "abc"
+string(1) "n"
+string(1) "m"
+NULL
+NULL

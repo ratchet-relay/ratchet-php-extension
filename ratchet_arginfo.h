@@ -1,5 +1,5 @@
 /* This is a generated file, edit ratchet.stub.php instead.
- * Stub hash: d65c7cfd0d3c3ba5615155345c48229e9e67eadf */
+ * Stub hash: b6964cf88a442ee894aeb886d2790a8034916014 */
 
 #include "zend_enum.h"
 
@@ -111,6 +111,10 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Messaging_OutgoingMessage_headers, 0, 0, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Messaging_OutgoingMessage_header, 0, 1, IS_STRING, 1)
+	ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Messaging_MessageId___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
 
@@ -182,9 +186,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Messaging_IncomingMessage_headers arginfo_class_RatchetRelay_Messaging_OutgoingMessage_headers
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Messaging_IncomingMessage_header, 0, 1, IS_STRING, 1)
-	ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_RatchetRelay_Messaging_IncomingMessage_header arginfo_class_RatchetRelay_Messaging_OutgoingMessage_header
 
 #define arginfo_class_RatchetRelay_Messaging_IncomingMessage_isTransactionStart arginfo_class_RatchetRelay_Messaging_IncomingMessage_isRedelivered
 
@@ -537,7 +539,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Admin_SampledMessage_headers arginfo_class_RatchetRelay_Messaging_OutgoingMessage_headers
 
-#define arginfo_class_RatchetRelay_Admin_SampledMessage_header arginfo_class_RatchetRelay_Messaging_IncomingMessage_header
+#define arginfo_class_RatchetRelay_Admin_SampledMessage_header arginfo_class_RatchetRelay_Messaging_OutgoingMessage_header
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Admin_AclsInterface_list, 0, 0, RatchetRelay\\Admin\\AclTable, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, principal, IS_STRING, 1, "null")
@@ -1161,6 +1163,7 @@ ZEND_METHOD(RatchetRelay_Messaging_OutgoingMessage, __construct);
 ZEND_METHOD(RatchetRelay_Messaging_OutgoingMessage, id);
 ZEND_METHOD(RatchetRelay_Messaging_OutgoingMessage, value);
 ZEND_METHOD(RatchetRelay_Messaging_OutgoingMessage, headers);
+ZEND_METHOD(RatchetRelay_Messaging_OutgoingMessage, header);
 ZEND_METHOD(RatchetRelay_Messaging_MessageId, __construct);
 ZEND_METHOD(RatchetRelay_Messaging_MessageId, random);
 ZEND_METHOD(RatchetRelay_Messaging_MessageId, fromParts);
@@ -1537,6 +1540,7 @@ static const zend_function_entry class_RatchetRelay_Messaging_OutgoingMessage_me
 	ZEND_ME(RatchetRelay_Messaging_OutgoingMessage, id, arginfo_class_RatchetRelay_Messaging_OutgoingMessage_id, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Messaging_OutgoingMessage, value, arginfo_class_RatchetRelay_Messaging_OutgoingMessage_value, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Messaging_OutgoingMessage, headers, arginfo_class_RatchetRelay_Messaging_OutgoingMessage_headers, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Messaging_OutgoingMessage, header, arginfo_class_RatchetRelay_Messaging_OutgoingMessage_header, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 

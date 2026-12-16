@@ -46,6 +46,8 @@ while (count($messages) < 3 && ($batch = $sub->take(5000)) !== null) {
 var_dump($none->headers(), $none->header('trace-id'));
 var_dump(array_map('bin2hex', $some->headers()));
 var_dump($some->header('trace-id'), $some->header('Kind'), $some->header('kind'), bin2hex($some->header('42')), $some->header('missing'));
+/* Names compare without case; the name keeps the case it was sent in. */
+var_dump($some->header('TRACE-ID'), array_keys($some->headers())[1]);
 var_dump($all->headers() === $full);
 
 // The array returned is a copy: changing it changes nothing in the message.
@@ -73,8 +75,10 @@ array(3) {
 }
 string(3) "abc"
 string(0) ""
-NULL
+string(0) ""
 string(14) "006279746573ff"
 NULL
+string(3) "abc"
+string(4) "Kind"
 bool(true)
 int(3)

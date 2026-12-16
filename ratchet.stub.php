@@ -327,10 +327,12 @@ namespace RatchetRelay\Messaging {
         /**
          * @param array<string, string> $headers at most 8, name => value, sent in their order. A
          *        name is 1 to 32 bytes of letters, digits, '.', '_' and '-', and names that start
-         *        with "rr." in any case are the broker's. A value is any bytes, at most 512.
-         *        Header bytes do not count against the topic's maximum message size.
-         * @throws \ValueError when there are more than 8 headers, or a name or a value breaks
-         *         these rules
+         *        with "rr." in any case are the broker's. Names compare without case, so no
+         *        two may differ only in case ("Trace-Id" repeats "trace-id"): write them in lower
+         *        case. A value is any bytes, at most 512. Header bytes do not count against the
+         *        topic's maximum message size.
+         * @throws \ValueError when there are more than 8 headers, a name repeats in any case, or
+         *         a name or a value breaks these rules
          * @throws \TypeError when a value is not a string
          */
         public function __construct(MessageId $id, string $value, array $headers = []) {}
@@ -348,6 +350,12 @@ namespace RatchetRelay\Messaging {
          * @return array<string, string>
          */
         public function headers(): array {}
+
+        /**
+         * The value of the header with this name, or null when there is none. Names compare
+         * without case (ASCII), as the server compares them.
+         */
+        public function header(string $name): ?string {}
     }
 
     /**
@@ -641,16 +649,18 @@ namespace RatchetRelay\Messaging {
         /**
          * The headers of the message, name => value, in the order the publisher sent them. A name
          * of digits alone is an int key, as PHP makes it. Names that start with "rr." are the
-         * broker's; the broker adds none today. A server that still took a repeated name keeps
-         * here the first value of that name.
+         * broker's; the broker adds none today. Names compare without case: a name that repeats
+         * in any case, which only a server older than ratchet-server 21405ea stored, keeps here
+         * its first spelling and value.
          *
          * @return array<string, string>
          */
         public function headers(): array {}
 
         /**
-         * The value of the first header with this name, or null when there is none. Names are
-         * compared byte for byte, so case matters.
+         * The value of the first header with this name, or null when there is none. Names
+         * compare without case (ASCII), as the server compares them: header('Trace-Id') finds
+         * "trace-id".
          */
         public function header(string $name): ?string {}
 
@@ -1454,16 +1464,18 @@ namespace RatchetRelay\Admin {
         /**
          * The headers of the message, name => value, in the order the publisher sent them, also
          * when the value was left out. A name of digits alone is an int key, as PHP makes it.
-         * Names that start with "rr." are the broker's; the broker adds none today. A server that
-         * still took a repeated name keeps here the first value of that name.
+         * Names that start with "rr." are the broker's; the broker adds none today. Names compare
+         * without case: a name that repeats in any case, which only a server older than
+         * ratchet-server 21405ea stored, keeps here its first spelling and value.
          *
          * @return array<string, string>
          */
         public function headers(): array {}
 
         /**
-         * The value of the first header with this name, or null when there is none. Names are
-         * compared byte for byte, so case matters.
+         * The value of the first header with this name, or null when there is none. Names
+         * compare without case (ASCII), as the server compares them: header('Trace-Id') finds
+         * "trace-id".
          */
         public function header(string $name): ?string {}
     }

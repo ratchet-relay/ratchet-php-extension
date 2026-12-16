@@ -134,6 +134,8 @@ $message = new OutgoingMessage(MessageId::fromParts('order-1001'), '{"total": 42
 
 - A name is 1 to 32 bytes of letters, digits, `.`, `_` and `-`. Names that start with `rr.`, in
   any case, are kept for the broker. A value is a string of any bytes, at most 512.
+- Names compare without case, so two names may not differ only in case: `Trace-Id` repeats
+  `trace-id`. Write names in lower case: the server keeps and delivers them as sent.
 - Headers keep their order. A name of digits alone, such as `'42'`, is an int key, as PHP makes
   it; it is sent as the name `42`.
 - Header bytes do not count against the topic's maximum message size.
@@ -203,8 +205,8 @@ subscription.
 - Each batch is copied into PHP, so it stays valid after the next `take()`. Message keys are not
   delivered yet, nor transactions.
 - `$message->headers()` returns the headers of a message, name => value, in the order they were
-  sent. `$message->header($name)` returns the value of one header, or null. Names are compared
-  byte for byte, so case matters.
+  sent. `$message->header($name)` returns the value of one header, or null. Names compare without
+  case: `header('Trace-Id')` finds `trace-id`.
 
 ### Administration
 
