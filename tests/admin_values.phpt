@@ -24,7 +24,9 @@ var_dump($o->partitions(), $o->retention()->isForever(), $o->encryption(), $o->g
 $info = new TopicInfo('orders', 7, 'default', 1, 1048576, 1073741824, Retention::forever(), 12, false, 3, 2, ['rr_protobuf']);
 var_dump($info->name(), $info->id(), $info->settingsVersion(), $info->extensionVersion(), $info->extensions());
 $limits = new ServerLimits(maxMessageBytes: 1, maxFrameBytes: 2, transactionMaxBytes: 3, transactionMaxMessages: 4, transactionTimeoutMs: 5);
-var_dump($limits->transactionTimeoutMs());
+var_dump($limits->transactionTimeoutMs(), $limits->maxInFlight());
+$piped = new ServerLimits(1, 2, 3, 4, 5, 16);
+var_dump($piped->transactionTimeoutMs(), $piped->maxInFlight());
 $alter = new UpdateImpact(7, 4, [TopicSetting::Retention], [], Retention::forever(), Retention::ofMillis(1000), 1, 1, 2, 2, 0, 0, 0, true);
 var_dump($alter->changed(), $alter->newRetention()->milliseconds(), $alter->isMeasured());
 $drop = new DeleteImpact(7, 1, 12, 4096, 0, 0, 0, 0, 0, null, 0, true);
@@ -173,6 +175,9 @@ array(1) {
   string(11) "rr_protobuf"
 }
 int(5)
+int(1)
+int(5)
+int(16)
 array(1) {
   [0]=>
   enum(RatchetRelay\Admin\TopicSetting::Retention)

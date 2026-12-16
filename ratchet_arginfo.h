@@ -1,5 +1,5 @@
 /* This is a generated file, edit ratchet.stub.php instead.
- * Stub hash: 880c5736cf8604843135db22484943e255a90c25 */
+ * Stub hash: 4c822c2d1233b6acdbf0cae978b8c963b9a2fbfc */
 
 #include "zend_enum.h"
 
@@ -82,6 +82,7 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_ServerLimits___construct, 0, 0
 	ZEND_ARG_TYPE_INFO(0, transactionMaxBytes, IS_LONG, 0)
 	ZEND_ARG_TYPE_INFO(0, transactionMaxMessages, IS_LONG, 0)
 	ZEND_ARG_TYPE_INFO(0, transactionTimeoutMs, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, maxInFlight, IS_LONG, 0, "1")
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_ServerLimits_maxMessageBytes arginfo_class_RatchetRelay_NodeAddress_port
@@ -93,6 +94,8 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_RatchetRelay_ServerLimits_transactionMaxMessages arginfo_class_RatchetRelay_NodeAddress_port
 
 #define arginfo_class_RatchetRelay_ServerLimits_transactionTimeoutMs arginfo_class_RatchetRelay_NodeAddress_port
+
+#define arginfo_class_RatchetRelay_ServerLimits_maxInFlight arginfo_class_RatchetRelay_NodeAddress_port
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Messaging_Message___construct, 0, 0, 2)
 	ZEND_ARG_OBJ_INFO(0, id, RatchetRelay\\Messaging\\MessageId, 0)
@@ -1148,6 +1151,7 @@ ZEND_METHOD(RatchetRelay_ServerLimits, maxFrameBytes);
 ZEND_METHOD(RatchetRelay_ServerLimits, transactionMaxBytes);
 ZEND_METHOD(RatchetRelay_ServerLimits, transactionMaxMessages);
 ZEND_METHOD(RatchetRelay_ServerLimits, transactionTimeoutMs);
+ZEND_METHOD(RatchetRelay_ServerLimits, maxInFlight);
 ZEND_METHOD(RatchetRelay_Messaging_Message, __construct);
 ZEND_METHOD(RatchetRelay_Messaging_Message, id);
 ZEND_METHOD(RatchetRelay_Messaging_Message, value);
@@ -1517,6 +1521,7 @@ static const zend_function_entry class_RatchetRelay_ServerLimits_methods[] = {
 	ZEND_ME(RatchetRelay_ServerLimits, transactionMaxBytes, arginfo_class_RatchetRelay_ServerLimits_transactionMaxBytes, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_ServerLimits, transactionMaxMessages, arginfo_class_RatchetRelay_ServerLimits_transactionMaxMessages, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_ServerLimits, transactionTimeoutMs, arginfo_class_RatchetRelay_ServerLimits_transactionTimeoutMs, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_ServerLimits, maxInFlight, arginfo_class_RatchetRelay_ServerLimits_maxInFlight, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -2410,6 +2415,12 @@ static zend_class_entry *register_class_RatchetRelay_ServerLimits(void)
 	zend_string *property_transactionTimeoutMs_name = zend_string_init("transactionTimeoutMs", sizeof("transactionTimeoutMs") - 1, true);
 	zend_declare_typed_property(class_entry, property_transactionTimeoutMs_name, &property_transactionTimeoutMs_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
 	zend_string_release_ex(property_transactionTimeoutMs_name, true);
+
+	zval property_maxInFlight_default_value;
+	ZVAL_UNDEF(&property_maxInFlight_default_value);
+	zend_string *property_maxInFlight_name = zend_string_init("maxInFlight", sizeof("maxInFlight") - 1, true);
+	zend_declare_typed_property(class_entry, property_maxInFlight_name, &property_maxInFlight_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
+	zend_string_release_ex(property_maxInFlight_name, true);
 
 	return class_entry;
 }
