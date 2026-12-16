@@ -540,7 +540,7 @@ ZEND_METHOD(RatchetRelay_Client, send)
 
 	ZEND_PARSE_PARAMETERS_START(2, 2)
 		Z_PARAM_PATH_STR(topic)
-		Z_PARAM_OBJECT_OF_CLASS(message, ratchet_ce_message)
+		Z_PARAM_OBJECT_OF_CLASS(message, ratchet_ce_outgoing_message)
 	ZEND_PARSE_PARAMETERS_END();
 
 	ratchet_client_t *c = client_open_this(Z_OBJ_P(ZEND_THIS));
@@ -550,10 +550,10 @@ ZEND_METHOD(RatchetRelay_Client, send)
 	}
 
 	zval rv_id, rv_value, rv_headers;
-	zval *id = zend_read_property(ratchet_ce_message, Z_OBJ_P(message), ZEND_STRL("id"), 0, &rv_id);
+	zval *id = zend_read_property(ratchet_ce_outgoing_message, Z_OBJ_P(message), ZEND_STRL("id"), 0, &rv_id);
 	zval *value =
-	    zend_read_property(ratchet_ce_message, Z_OBJ_P(message), ZEND_STRL("value"), 0, &rv_value);
-	zval *list = zend_read_property(ratchet_ce_message, Z_OBJ_P(message), ZEND_STRL("headers"), 0,
+	    zend_read_property(ratchet_ce_outgoing_message, Z_OBJ_P(message), ZEND_STRL("value"), 0, &rv_value);
+	zval *list = zend_read_property(ratchet_ce_outgoing_message, Z_OBJ_P(message), ZEND_STRL("headers"), 0,
 	                                &rv_headers);
 
 	if (EG(exception)) {
@@ -562,14 +562,14 @@ ZEND_METHOD(RatchetRelay_Client, send)
 
 	/*
 	 * Views into the headers of the message, which hold their strings for the whole call. The
-	 * constructor of Message checked them. A name of digits alone is an int key: write it out.
+	 * constructor of OutgoingMessage checked them. A name of digits alone is an int key: write it out.
 	 */
 	rrc_header_t headers[RRC_HEADERS_MAX];
 	char numbers[RRC_HEADERS_MAX][MAX_LENGTH_OF_LONG + 1];
 	size_t header_count = 0;
 
 	if (Z_TYPE_P(list) != IS_ARRAY || zend_hash_num_elements(Z_ARRVAL_P(list)) > RRC_HEADERS_MAX) {
-		zend_argument_value_error(2, "must be a Message that was constructed");
+		zend_argument_value_error(2, "must be an OutgoingMessage that was constructed");
 		RETURN_THROWS();
 	}
 

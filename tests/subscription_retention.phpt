@@ -60,11 +60,11 @@ var_dump($refused?->errorCode(), $refused?->isRetryable());
 
 echo "Earliest skips the deleted messages; the place is usable again after\n";
 $sub = $client->subscribe($topic, 'behind', new SubscribeOptions(batchMaxMessages: 1, start: StartPosition::Earliest));
-$first = $sub->take(5000)->deliveries()[0]->sequence();
+$first = $sub->take(5000)->messages()[0]->sequence();
 var_dump($first > 2);
 $sub->close();
 $sub = $client->subscribe($topic, 'behind');
-var_dump($sub->take(5000)->deliveries()[0]->sequence() === $first);
+var_dump($sub->take(5000)->messages()[0]->sequence() === $first);
 $sub->close();
 
 ratchet_test_busy(fn() => $client->admin()->topics()->delete($topic));

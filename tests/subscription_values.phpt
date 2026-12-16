@@ -5,7 +5,7 @@ ratchet
 --FILE--
 <?php
 use RatchetRelay\Exception\{ErrorCode, RatchetException, SubscriptionEndedException};
-use RatchetRelay\Messaging\{Batch, Delivery, SeekPosition, StartPosition, SubscribeOptions, Subscription};
+use RatchetRelay\Messaging\{Batch, IncomingMessage, SeekPosition, StartPosition, SubscribeOptions, Subscription};
 
 function attempt(callable $f): void
 {
@@ -45,10 +45,10 @@ attempt(fn() => $o->__construct(1));
 echo "StartPosition\n";
 var_dump(StartPosition::cases());
 
-echo "Subscription, Batch and Delivery\n";
+echo "Subscription, Batch and IncomingMessage\n";
 attempt(fn() => new Subscription());
 attempt(fn() => new Batch());
-attempt(fn() => new Delivery());
+attempt(fn() => new IncomingMessage());
 
 echo "SubscriptionEndedException\n";
 $e = new SubscriptionEndedException('ended', ErrorCode::TopicDeleted);
@@ -112,10 +112,10 @@ array(3) {
   [2]=>
   enum(RatchetRelay\Messaging\StartPosition::Latest)
 }
-Subscription, Batch and Delivery
+Subscription, Batch and IncomingMessage
 Error: Call to private RatchetRelay\Messaging\Subscription::__construct() from global scope
 Error: Call to private RatchetRelay\Messaging\Batch::__construct() from global scope
-Error: Call to private RatchetRelay\Messaging\Delivery::__construct() from global scope
+Error: Call to private RatchetRelay\Messaging\IncomingMessage::__construct() from global scope
 SubscriptionEndedException
 bool(true)
 bool(false)

@@ -91,7 +91,7 @@ The extension needs a ratchet-server at least as new as these commits. The versi
   [72343d1](https://github.com/ratchet-relay/ratchet-server/commit/72343d1), where `rrc_publish`
   took headers.
 - `rrd` at [9fe9e03](https://github.com/ratchet-relay/ratchet-server/commit/9fe9e03) or later for
-  `Delivery::isRedelivered()`. An older server never sets the flag, so it is always false.
+  `IncomingMessage::isRedelivered()`. An older server never sets the flag, so it is always false.
 
 For the protobuf schema classes, also build the server target `rr_protobuf_lib` and add
 `--enable-ratchet-protobuf` to `./configure` or to `pie install`.
@@ -102,7 +102,7 @@ For the protobuf schema classes, also build the server target `rr_protobuf_lib` 
 <?php
 use RatchetRelay\Client;
 use RatchetRelay\TlsConfig;
-use RatchetRelay\Messaging\Message;
+use RatchetRelay\Messaging\OutgoingMessage;
 use RatchetRelay\Messaging\MessageId;
 use RatchetRelay\Messaging\PublishResult;
 
@@ -113,7 +113,7 @@ $client = new Client(
 );
 
 // The id is the idempotency key: the same message sent twice is stored once.
-$result = $client->send('orders', new Message(MessageId::fromParts('order-1001'), '{"total": 42}'));
+$result = $client->send('orders', new OutgoingMessage(MessageId::fromParts('order-1001'), '{"total": 42}'));
 
 if ($result === PublishResult::Duplicate) {
     // The topic already held this message.
@@ -126,7 +126,7 @@ A message can carry up to 8 headers, name => value, which travel beside its valu
 
 ```php
 <?php
-$message = new Message(MessageId::fromParts('order-1001'), '{"total": 42}', [
+$message = new OutgoingMessage(MessageId::fromParts('order-1001'), '{"total": 42}', [
     'trace-id' => '4bf92f3577b34da6',
     'content-type' => 'application/json',
 ]);
@@ -138,7 +138,7 @@ $message = new Message(MessageId::fromParts('order-1001'), '{"total": 42}', [
   it; it is sent as the name `42`.
 - Header bytes do not count against the topic's maximum message size.
 - A header that breaks these rules throws a `ValueError` (a `TypeError` for a value that is not
-  a string) when the `Message` is made, so nothing is sent.
+  a string) when the `OutgoingMessage` is made, so nothing is sent.
 
 ### Consuming
 
@@ -162,8 +162,8 @@ while ($running) {
         continue;
     }
 
-    foreach ($batch->deliveries() as $delivery) {
-        handle($delivery->messageId(), $delivery->value(), $delivery->header('trace-id'));
+    foreach ($batch->messages() as $message) {
+        handle($message->messageId(), $message->value(), $message->header('trace-id'));
     }
 
     $batch->ack();
@@ -202,8 +202,8 @@ subscription.
   in FPM a subscription ends with the request.
 - Each batch is copied into PHP, so it stays valid after the next `take()`. Message keys are not
   delivered yet, nor transactions.
-- `$delivery->headers()` returns the headers of a message, name => value, in the order they were
-  sent. `$delivery->header($name)` returns the value of one header, or null. Names are compared
+- `$message->headers()` returns the headers of a message, name => value, in the order they were
+  sent. `$message->header($name)` returns the value of one header, or null. Names are compared
   byte for byte, so case matters.
 
 ### Administration
@@ -438,7 +438,7 @@ Type-hint the interfaces (`ClientInterface`, `Admin\AdminInterface`, `Admin\Topi
 `Extension\Protobuf\ProtobufSchemasInterface`) rather than
 the final classes, and pass a fake in a test. The values a service returns, such as `Admin\TopicInfo` and `Admin\AclTable`, have
 public constructors so that a fake can make them. `tests/admin_values.phpt` has a complete fake.
-`Messaging\Subscription`, `Batch` and `Delivery` have no public constructor, so a fake
+`Messaging\Subscription`, `Batch` and `IncomingMessage` have no public constructor, so a fake
 `ClientInterface::subscribe()` cannot return a subscription yet.
 
 ## Developing

@@ -46,7 +46,7 @@ namespace RatchetRelay {
          *         the message again
          * @throws \Error when the client is closed
          */
-        public function send(string $topic, Messaging\Message $message): Messaging\PublishResult;
+        public function send(string $topic, Messaging\OutgoingMessage $message): Messaging\PublishResult;
 
         /**
          * Opens a named subscription to a topic, on a connection of its own, and subscribes before
@@ -134,7 +134,7 @@ namespace RatchetRelay {
      *         tls: new TlsConfig('client.crt', 'client.key', 'ca.crt'),
      *         serverIdentity: 'spiffe://example.org/node/*',
      *     );
-     *     $client->send('orders', new Message(MessageId::fromParts('order', '1234', 'created'), $json));
+     *     $client->send('orders', new OutgoingMessage(MessageId::fromParts('order', '1234', 'created'), $json));
      *
      * @strict-properties
      * @not-serializable
@@ -172,7 +172,7 @@ namespace RatchetRelay {
             bool $persistent = true,
         ) {}
 
-        public function send(string $topic, Messaging\Message $message): Messaging\PublishResult {}
+        public function send(string $topic, Messaging\OutgoingMessage $message): Messaging\PublishResult {}
 
         public function subscribe(
             string $topic,
@@ -316,7 +316,7 @@ namespace RatchetRelay\Messaging {
      *
      * @strict-properties
      */
-    final class Message
+    final class OutgoingMessage
     {
         private readonly MessageId $id;
 
@@ -440,8 +440,8 @@ namespace RatchetRelay\Messaging {
      *             continue;
      *         }
      *
-     *         foreach ($batch->deliveries() as $delivery) {
-     *             handle($delivery->messageId(), $delivery->value());
+     *         foreach ($batch->messages() as $message) {
+     *             handle($message->messageId(), $message->value());
      *         }
      *
      *         $batch->ack();
@@ -571,9 +571,9 @@ namespace RatchetRelay\Messaging {
         /**
          * The messages, in topic sequence order.
          *
-         * @return array<int, Delivery> at least one
+         * @return array<int, IncomingMessage> at least one
          */
-        public function deliveries(): array {}
+        public function messages(): array {}
 
         /**
          * Acks every message of this batch, and every message before it in the subscription: the
@@ -591,7 +591,7 @@ namespace RatchetRelay\Messaging {
          * before them: the rest of the batch stays unacked. An ack of an earlier sequence after a
          * later one changes nothing. Otherwise as ack().
          *
-         * @param int $sequence the Delivery::sequence() of a message of this batch
+         * @param int $sequence the IncomingMessage::sequence() of a message of this batch
          * @throws \ValueError when the sequence is before the first message of this batch or
          *         after its last
          */
@@ -604,7 +604,7 @@ namespace RatchetRelay\Messaging {
      * @strict-properties
      * @not-serializable
      */
-    final class Delivery
+    final class IncomingMessage
     {
         private function __construct() {}
 

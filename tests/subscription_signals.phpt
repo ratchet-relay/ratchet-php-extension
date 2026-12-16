@@ -66,7 +66,7 @@ try {
 
 // The subscription goes on.
 $client->send($topic, ratchet_test_message('a'));
-var_dump(count($sub->take(5000)->deliveries()));
+var_dump(count($sub->take(5000)->messages()));
 ratchet_test_busy(fn() => $client->admin()->topics()->delete($topic));
 ?>
 --EXPECT--

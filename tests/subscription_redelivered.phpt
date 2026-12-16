@@ -12,13 +12,13 @@ ratchet_test_skip();
 require __DIR__ . '/server.inc';
 
 use RatchetRelay\Client;
-use RatchetRelay\Messaging\{Batch, Delivery, SeekPosition};
+use RatchetRelay\Messaging\{Batch, IncomingMessage, SeekPosition};
 
 function show(?Batch $batch): void
 {
     echo $batch === null ? 'no batch' : implode(' ', array_map(
-        fn(Delivery $d) => $d->sequence() . ($d->isRedelivered() ? ' again' : ' new'),
-        $batch->deliveries())), "\n";
+        fn(IncomingMessage $d) => $d->sequence() . ($d->isRedelivered() ? ' again' : ' new'),
+        $batch->messages())), "\n";
 }
 
 $admin = ratchet_test_client(persistent: false);

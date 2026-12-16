@@ -10,7 +10,7 @@ ratchet_test_skip();
 --FILE--
 <?php
 use RatchetRelay\{Client, TlsConfig};
-use RatchetRelay\Messaging\{Message, MessageId};
+use RatchetRelay\Messaging\{OutgoingMessage, MessageId};
 
 require __DIR__ . '/server.inc';
 

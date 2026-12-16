@@ -6,7 +6,7 @@ ratchet
 <?php
 use RatchetRelay\{ClientInterface, ServerLimits};
 use RatchetRelay\Admin\{AclAction, AclChange, AclRule, AclsInterface, AclTable, AdminInterface, UpdateImpact, DeleteImpact, Encryption, ExtensionChange, ExtensionImpact, ExtensionReply, ExtensionsInterface, Retention, SampledMessage, TopicChange, TopicInfo, TopicOptions, TopicSetting, TopicsInterface};
-use RatchetRelay\Messaging\{Message, MessageId, PublishResult};
+use RatchetRelay\Messaging\{OutgoingMessage, MessageId, PublishResult};
 
 $r = Retention::ofMillis(60000);
 var_dump($r->milliseconds(), $r->isForever(), $r->isServerDefault());
@@ -117,7 +117,7 @@ final class FakeClient implements ClientInterface
 {
     public array $sent = [];
     public function __construct(private AdminInterface $admin, private ServerLimits $limits) {}
-    public function send(string $topic, Message $message): PublishResult { $this->sent[] = [$topic, $message->value()]; return PublishResult::Published; }
+    public function send(string $topic, OutgoingMessage $message): PublishResult { $this->sent[] = [$topic, $message->value()]; return PublishResult::Published; }
     public function serverLimits(): ServerLimits { return $this->limits; }
     public function admin(): AdminInterface { return $this->admin; }
     public function cluster(): RatchetRelay\Cluster\ClusterInterface { throw new LogicException('not faked'); }
@@ -131,7 +131,7 @@ function publish_if_topic_exists(ClientInterface $client, string $topic, string 
         return false;
     }
 
-    return $client->send($topic, new Message(MessageId::random(), $value)) === PublishResult::Published;
+    return $client->send($topic, new OutgoingMessage(MessageId::random(), $value)) === PublishResult::Published;
 }
 
 $fake = new FakeClient(new FakeAdmin(new FakeTopics(['orders' => $info])), $limits);
