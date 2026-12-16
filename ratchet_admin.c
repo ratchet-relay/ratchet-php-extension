@@ -110,7 +110,6 @@ VALUE_CONSTRUCTOR(RatchetRelay_Admin_TopicInfo)
 VALUE_CONSTRUCTOR(RatchetRelay_Admin_UpdateImpact)
 VALUE_CONSTRUCTOR(RatchetRelay_Admin_DeleteImpact)
 VALUE_CONSTRUCTOR(RatchetRelay_Admin_ExtensionImpact)
-VALUE_CONSTRUCTOR(RatchetRelay_Admin_SampledMessage)
 VALUE_CONSTRUCTOR(RatchetRelay_Admin_AclTable)
 VALUE_CONSTRUCTOR(RatchetRelay_Admin_AclRule)
 VALUE_CONSTRUCTOR(RatchetRelay_Admin_ExtensionReply)
@@ -1092,7 +1091,88 @@ ZEND_METHOD(RatchetRelay_Admin_Topics, sample)
 	SET_LONG(return_value, "valueSize", sample.value_size);
 	SET_LONG(return_value, "schemaVersion", sample.payload_tag);
 
+	zval headers;
+
+	if (sample.header_count == 0) {
+		ZVAL_EMPTY_ARRAY(&headers);
+	} else {
+		array_init_size(&headers, (uint32_t) sample.header_count);
+
+		for (size_t i = 0; i < sample.header_count; i++) {
+			rrc_header_t h;
+
+			/* The index is below header_count: it cannot fail. */
+			if (rrc_sample_header(&sample, i, &h) == RRC_OK) {
+				ratchet_header_add(Z_ARRVAL(headers), &h);
+			}
+		}
+	}
+
+	set_owned(return_value, ZEND_STRL("headers"), &headers);
 	rrc_sample_free(&sample);
+}
+
+/* SampledMessage: a value made by hand, whose header values must be strings for header(). */
+ZEND_METHOD(RatchetRelay_Admin_SampledMessage, __construct)
+{
+	ratchet_value_construct(INTERNAL_FUNCTION_PARAM_PASSTHRU);
+
+	if (EG(exception)) {
+		RETURN_THROWS();
+	}
+
+	zval rv;
+	zval *headers = get(ZEND_THIS, ZEND_STRL("headers"), &rv);
+
+	if (headers == NULL) {
+		RETURN_THROWS();
+	}
+
+	zend_ulong index;
+	zend_string *key;
+	zval *v;
+
+	ZEND_HASH_FOREACH_KEY_VAL(Z_ARRVAL_P(headers), index, key, v) {
+		ZVAL_DEREF(v);
+
+		if (Z_TYPE_P(v) == IS_STRING) {
+			continue;
+		}
+
+		if (key != NULL) {
+			zend_argument_type_error(7, "must have string values, %s given for \"%s\"",
+			                         zend_zval_value_name(v), ZSTR_VAL(key));
+		} else {
+			zend_argument_type_error(7, "must have string values, %s given for \"" ZEND_ULONG_FMT "\"",
+			                         zend_zval_value_name(v), index);
+		}
+
+		RETURN_THROWS();
+	} ZEND_HASH_FOREACH_END();
+}
+
+ZEND_METHOD(RatchetRelay_Admin_SampledMessage, header)
+{
+	zend_string *name;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_STR(name)
+	ZEND_PARSE_PARAMETERS_END();
+
+	zval rv;
+	zval *headers = get(ZEND_THIS, ZEND_STRL("headers"), &rv);
+
+	if (headers == NULL) {
+		RETURN_THROWS();
+	}
+
+	zval *value = ratchet_header_find(Z_ARRVAL_P(headers), name);
+
+	if (value == NULL) {
+		RETURN_NULL();
+	}
+
+	RETURN_COPY(value);
 }
 
 /* ACL rules */
@@ -1498,6 +1578,7 @@ RATCHET_ACCESSOR(RatchetRelay_Admin_SampledMessage, messageId, "messageId")
 RATCHET_ACCESSOR(RatchetRelay_Admin_SampledMessage, value, "value")
 RATCHET_ACCESSOR(RatchetRelay_Admin_SampledMessage, valueSize, "valueSize")
 RATCHET_ACCESSOR(RatchetRelay_Admin_SampledMessage, schemaVersion, "schemaVersion")
+RATCHET_ACCESSOR(RatchetRelay_Admin_SampledMessage, headers, "headers")
 
 RATCHET_ACCESSOR(RatchetRelay_Admin_AclTable, version, "version")
 RATCHET_ACCESSOR(RatchetRelay_Admin_AclTable, rules, "rules")

@@ -353,20 +353,11 @@ static void incoming_message_new(zval *rv, const rrc_message_t *m)
 
 	for (size_t i = 0; i < m->header_count; i++) {
 		rrc_header_t h;
-		zval zv;
 
 		/* The index is below header_count and m is not NULL: it cannot fail. */
-		if (rrc_message_header(m, i, &h) != RRC_OK) {
-			continue;
+		if (rrc_message_header(m, i, &h) == RRC_OK) {
+			ratchet_header_add(d->headers, &h);
 		}
-
-		/* A name that repeats (a server that still took one) keeps its first value. */
-		if (zend_symtable_str_exists(d->headers, h.name, h.name_len)) {
-			continue;
-		}
-
-		ZVAL_STRINGL_FAST(&zv, h.value_len != 0 ? (const char *) h.value : "", h.value_len);
-		zend_symtable_str_update(d->headers, h.name, h.name_len, &zv);
 	}
 }
 
@@ -466,7 +457,7 @@ ZEND_METHOD(RatchetRelay_Messaging_IncomingMessage, header)
 		Z_PARAM_STR(name)
 	ZEND_PARSE_PARAMETERS_END();
 
-	zval *value = zend_symtable_find(incoming_message_from(Z_OBJ_P(ZEND_THIS))->headers, name);
+	zval *value = ratchet_header_find(incoming_message_from(Z_OBJ_P(ZEND_THIS))->headers, name);
 
 	if (value == NULL) {
 		RETURN_NULL();

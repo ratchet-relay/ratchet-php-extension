@@ -378,6 +378,31 @@ static bool header_name_is_brokers(const zend_string *name)
 	                               prefix) == 0;
 }
 
+/* Headers of a received message: IncomingMessage and SampledMessage. */
+
+void ratchet_header_add(HashTable *headers, const rrc_header_t *h)
+{
+	zval zv;
+
+	if (zend_symtable_str_exists(headers, h->name, h->name_len)) {
+		return;
+	}
+
+	ZVAL_STRINGL_FAST(&zv, h->value_len != 0 ? (const char *) h->value : "", h->value_len);
+	zend_symtable_str_update(headers, h->name, h->name_len, &zv);
+}
+
+zval *ratchet_header_find(HashTable *headers, zend_string *name)
+{
+	zval *value = zend_symtable_find(headers, name);
+
+	if (value != NULL) {
+		ZVAL_DEREF(value);
+	}
+
+	return value;
+}
+
 /* OutgoingMessage */
 
 ZEND_METHOD(RatchetRelay_Messaging_OutgoingMessage, __construct)

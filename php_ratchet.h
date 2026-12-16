@@ -184,6 +184,15 @@ const uint8_t *ratchet_message_id_bytes(zend_object *obj);
 /* Make a MessageId object from 16 bytes. */
 void ratchet_message_id_new(zval *rv, const uint8_t *bytes);
 
+/*
+ * Add a header of a received message to its name => value array. A name that repeats (a server
+ * that still took one) keeps its first value.
+ */
+void ratchet_header_add(HashTable *headers, const rrc_header_t *h);
+
+/* The value of the first header with this name in a name => value array, NULL when there is none. */
+zval *ratchet_header_find(HashTable *headers, zend_string *name);
+
 /* True when a Client object is open. False with an Error when it is closed. */
 bool ratchet_client_check_open(zend_object *client);
 

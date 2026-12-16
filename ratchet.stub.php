@@ -1415,7 +1415,15 @@ namespace RatchetRelay\Admin {
 
         private readonly int $schemaVersion;
 
-        /** Makes a value by hand, for a test that fakes a server. */
+        private readonly array $headers;
+
+        /**
+         * Makes a value by hand, for a test that fakes a server.
+         *
+         * @param array<string, string> $headers name => value. Unlike OutgoingMessage, any number
+         *        of headers and any names: a stored message may hold the broker's
+         * @throws \TypeError when a header value is not a string
+         */
         public function __construct(
             int $sequence,
             \DateTimeImmutable $commitTime,
@@ -1423,6 +1431,7 @@ namespace RatchetRelay\Admin {
             ?string $value,
             int $valueSize,
             int $schemaVersion,
+            array $headers = [],
         ) {}
 
         /** The position of the message in the topic. */
@@ -1441,6 +1450,22 @@ namespace RatchetRelay\Admin {
 
         /** The schema version an extension stamped on the message, 0 for none. */
         public function schemaVersion(): int {}
+
+        /**
+         * The headers of the message, name => value, in the order the publisher sent them, also
+         * when the value was left out. A name of digits alone is an int key, as PHP makes it.
+         * Names that start with "rr." are the broker's; the broker adds none today. A server that
+         * still took a repeated name keeps here the first value of that name.
+         *
+         * @return array<string, string>
+         */
+        public function headers(): array {}
+
+        /**
+         * The value of the first header with this name, or null when there is none. Names are
+         * compared byte for byte, so case matters.
+         */
+        public function header(string $name): ?string {}
     }
 
     /**

@@ -1,5 +1,5 @@
 /* This is a generated file, edit ratchet.stub.php instead.
- * Stub hash: e9d424cb1f98a85380e30c0044d70c6ae0af98d8 */
+ * Stub hash: d65c7cfd0d3c3ba5615155345c48229e9e67eadf */
 
 #include "zend_enum.h"
 
@@ -520,6 +520,7 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Admin_SampledMessage___constru
 	ZEND_ARG_TYPE_INFO(0, value, IS_STRING, 1)
 	ZEND_ARG_TYPE_INFO(0, valueSize, IS_LONG, 0)
 	ZEND_ARG_TYPE_INFO(0, schemaVersion, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, headers, IS_ARRAY, 0, "[]")
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Admin_SampledMessage_sequence arginfo_class_RatchetRelay_NodeAddress_port
@@ -533,6 +534,10 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_RatchetRelay_Admin_SampledMessage_valueSize arginfo_class_RatchetRelay_NodeAddress_port
 
 #define arginfo_class_RatchetRelay_Admin_SampledMessage_schemaVersion arginfo_class_RatchetRelay_NodeAddress_port
+
+#define arginfo_class_RatchetRelay_Admin_SampledMessage_headers arginfo_class_RatchetRelay_Messaging_OutgoingMessage_headers
+
+#define arginfo_class_RatchetRelay_Admin_SampledMessage_header arginfo_class_RatchetRelay_Messaging_IncomingMessage_header
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Admin_AclsInterface_list, 0, 0, RatchetRelay\\Admin\\AclTable, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, principal, IS_STRING, 1, "null")
@@ -1291,6 +1296,8 @@ ZEND_METHOD(RatchetRelay_Admin_SampledMessage, messageId);
 ZEND_METHOD(RatchetRelay_Admin_SampledMessage, value);
 ZEND_METHOD(RatchetRelay_Admin_SampledMessage, valueSize);
 ZEND_METHOD(RatchetRelay_Admin_SampledMessage, schemaVersion);
+ZEND_METHOD(RatchetRelay_Admin_SampledMessage, headers);
+ZEND_METHOD(RatchetRelay_Admin_SampledMessage, header);
 ZEND_METHOD(RatchetRelay_Admin_Acls, __construct);
 ZEND_METHOD(RatchetRelay_Admin_Acls, list);
 ZEND_METHOD(RatchetRelay_Admin_Acls, change);
@@ -1806,6 +1813,8 @@ static const zend_function_entry class_RatchetRelay_Admin_SampledMessage_methods
 	ZEND_ME(RatchetRelay_Admin_SampledMessage, value, arginfo_class_RatchetRelay_Admin_SampledMessage_value, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Admin_SampledMessage, valueSize, arginfo_class_RatchetRelay_Admin_SampledMessage_valueSize, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Admin_SampledMessage, schemaVersion, arginfo_class_RatchetRelay_Admin_SampledMessage_schemaVersion, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Admin_SampledMessage, headers, arginfo_class_RatchetRelay_Admin_SampledMessage_headers, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Admin_SampledMessage, header, arginfo_class_RatchetRelay_Admin_SampledMessage_header, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -3232,6 +3241,12 @@ static zend_class_entry *register_class_RatchetRelay_Admin_SampledMessage(void)
 	zend_string *property_schemaVersion_name = zend_string_init("schemaVersion", sizeof("schemaVersion") - 1, true);
 	zend_declare_typed_property(class_entry, property_schemaVersion_name, &property_schemaVersion_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
 	zend_string_release_ex(property_schemaVersion_name, true);
+
+	zval property_headers_default_value;
+	ZVAL_UNDEF(&property_headers_default_value);
+	zend_string *property_headers_name = zend_string_init("headers", sizeof("headers") - 1, true);
+	zend_declare_typed_property(class_entry, property_headers_name, &property_headers_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_headers_name, true);
 
 	return class_entry;
 }
