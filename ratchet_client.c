@@ -549,14 +549,52 @@ ZEND_METHOD(RatchetRelay_Client, send)
 		RETURN_THROWS();
 	}
 
-	zval rv_id, rv_value;
+	zval rv_id, rv_value, rv_headers;
 	zval *id = zend_read_property(ratchet_ce_message, Z_OBJ_P(message), ZEND_STRL("id"), 0, &rv_id);
 	zval *value =
 	    zend_read_property(ratchet_ce_message, Z_OBJ_P(message), ZEND_STRL("value"), 0, &rv_value);
+	zval *list = zend_read_property(ratchet_ce_message, Z_OBJ_P(message), ZEND_STRL("headers"), 0,
+	                                &rv_headers);
 
 	if (EG(exception)) {
 		RETURN_THROWS();
 	}
+
+	/*
+	 * Views into the headers of the message, which hold their strings for the whole call. The
+	 * constructor of Message checked them. A name of digits alone is an int key: write it out.
+	 */
+	rrc_header_t headers[RRC_HEADERS_MAX];
+	char numbers[RRC_HEADERS_MAX][MAX_LENGTH_OF_LONG + 1];
+	size_t header_count = 0;
+
+	if (Z_TYPE_P(list) != IS_ARRAY || zend_hash_num_elements(Z_ARRVAL_P(list)) > RRC_HEADERS_MAX) {
+		zend_argument_value_error(2, "must be a Message that was constructed");
+		RETURN_THROWS();
+	}
+
+	zend_ulong index;
+	zend_string *key;
+	zval *hvalue;
+
+	ZEND_HASH_FOREACH_KEY_VAL(Z_ARRVAL_P(list), index, key, hvalue) {
+		rrc_header_t *h = &headers[header_count];
+
+		if (key != NULL) {
+			h->name = ZSTR_VAL(key);
+			h->name_len = ZSTR_LEN(key);
+		} else {
+			int len = snprintf(numbers[header_count], sizeof(numbers[0]), ZEND_LONG_FMT,
+			                   (zend_long) index);
+
+			h->name = numbers[header_count];
+			h->name_len = (size_t) len;
+		}
+
+		h->value = Z_STRLEN_P(hvalue) != 0 ? (const uint8_t *) Z_STRVAL_P(hvalue) : NULL;
+		h->value_len = Z_STRLEN_P(hvalue);
+		header_count++;
+	} ZEND_HASH_FOREACH_END();
 
 	const uint8_t *id_bytes = ratchet_message_id_bytes(Z_OBJ_P(id));
 	uint8_t any = 0;
@@ -586,7 +624,7 @@ ZEND_METHOD(RatchetRelay_Client, send)
 	int result = RRC_PUBLISH_OK;
 
 	rc = rrc_publish(c->conn, ZSTR_VAL(topic), id_bytes, NULL, 0, Z_STRVAL_P(value),
-	                 Z_STRLEN_P(value), NULL, 0, &result);
+	                 Z_STRLEN_P(value), header_count != 0 ? headers : NULL, header_count, &result);
 
 	/*
 	 * The server closes a connection that was silent for too long, and nothing answers its pings
@@ -603,7 +641,8 @@ ZEND_METHOD(RatchetRelay_Client, send)
 		}
 
 		rc = rrc_publish(c->conn, ZSTR_VAL(topic), id_bytes, NULL, 0, Z_STRVAL_P(value),
-		                 Z_STRLEN_P(value), NULL, 0, &result);
+		                 Z_STRLEN_P(value), header_count != 0 ? headers : NULL, header_count,
+		                 &result);
 	}
 
 	if (rc == RRC_OK || rc == RRC_ERR_SERVER || rc == RRC_ERR_REJECTED) {

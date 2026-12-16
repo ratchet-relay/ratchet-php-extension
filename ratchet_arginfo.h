@@ -1,5 +1,5 @@
 /* This is a generated file, edit ratchet.stub.php instead.
- * Stub hash: ddab8f53851769c81be2cf0ec2517551f6340624 */
+ * Stub hash: 880c5736cf8604843135db22484943e255a90c25 */
 
 #include "zend_enum.h"
 
@@ -97,12 +97,16 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Messaging_Message___construct, 0, 0, 2)
 	ZEND_ARG_OBJ_INFO(0, id, RatchetRelay\\Messaging\\MessageId, 0)
 	ZEND_ARG_TYPE_INFO(0, value, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, headers, IS_ARRAY, 0, "[]")
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Messaging_Message_id, 0, 0, RatchetRelay\\Messaging\\MessageId, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Messaging_Message_value arginfo_class_RatchetRelay_TlsConfig_certFile
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Messaging_Message_headers, 0, 0, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Messaging_MessageId___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -149,8 +153,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Messaging_Batch___construct arginfo_class_RatchetRelay_Messaging_MessageId___construct
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Messaging_Batch_deliveries, 0, 0, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_RatchetRelay_Messaging_Batch_deliveries arginfo_class_RatchetRelay_Messaging_Message_headers
 
 #define arginfo_class_RatchetRelay_Messaging_Batch_ack arginfo_class_RatchetRelay_ClientInterface_close
 
@@ -172,6 +175,12 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_RatchetRelay_Messaging_Delivery_schemaVersion arginfo_class_RatchetRelay_NodeAddress_port
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Messaging_Delivery_isRedelivered, 0, 0, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_RatchetRelay_Messaging_Delivery_headers arginfo_class_RatchetRelay_Messaging_Message_headers
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_RatchetRelay_Messaging_Delivery_header, 0, 1, IS_STRING, 1)
+	ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Messaging_Delivery_isTransactionStart arginfo_class_RatchetRelay_Messaging_Delivery_isRedelivered
@@ -310,7 +319,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Admin_TopicOptions_isNewGroup arginfo_class_RatchetRelay_Messaging_Delivery_isRedelivered
 
-#define arginfo_class_RatchetRelay_Admin_TopicOptions_extensions arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Admin_TopicOptions_extensions arginfo_class_RatchetRelay_Messaging_Message_headers
 
 #define arginfo_class_RatchetRelay_Admin_Retention___construct arginfo_class_RatchetRelay_Messaging_MessageId___construct
 
@@ -366,7 +375,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Admin_TopicInfo_extensionVersion arginfo_class_RatchetRelay_NodeAddress_port
 
-#define arginfo_class_RatchetRelay_Admin_TopicInfo_extensions arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Admin_TopicInfo_extensions arginfo_class_RatchetRelay_Messaging_Message_headers
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Admin_TopicChange___construct, 0, 0, 1)
 	ZEND_ARG_OBJ_INFO(0, topic, RatchetRelay\\Admin\\TopicInfo, 0)
@@ -395,9 +404,9 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Admin_ExtensionChange_expectedVersion arginfo_class_RatchetRelay_NodeAddress_port
 
-#define arginfo_class_RatchetRelay_Admin_ExtensionChange_enable arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Admin_ExtensionChange_enable arginfo_class_RatchetRelay_Messaging_Message_headers
 
-#define arginfo_class_RatchetRelay_Admin_ExtensionChange_disable arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Admin_ExtensionChange_disable arginfo_class_RatchetRelay_Messaging_Message_headers
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Admin_UpdateImpact___construct, 0, 0, 14)
 	ZEND_ARG_TYPE_INFO(0, topicId, IS_LONG, 0)
@@ -420,9 +429,9 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Admin_UpdateImpact_settingsVersion arginfo_class_RatchetRelay_NodeAddress_port
 
-#define arginfo_class_RatchetRelay_Admin_UpdateImpact_changed arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Admin_UpdateImpact_changed arginfo_class_RatchetRelay_Messaging_Message_headers
 
-#define arginfo_class_RatchetRelay_Admin_UpdateImpact_reductions arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Admin_UpdateImpact_reductions arginfo_class_RatchetRelay_Messaging_Message_headers
 
 #define arginfo_class_RatchetRelay_Admin_UpdateImpact_oldRetention arginfo_class_RatchetRelay_Admin_Retention_forever
 
@@ -543,7 +552,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Admin_AclTable_version arginfo_class_RatchetRelay_NodeAddress_port
 
-#define arginfo_class_RatchetRelay_Admin_AclTable_rules arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Admin_AclTable_rules arginfo_class_RatchetRelay_Messaging_Message_headers
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Admin_AclRule___construct, 0, 0, 3)
 	ZEND_ARG_TYPE_INFO(0, principalPattern, IS_STRING, 0)
@@ -555,7 +564,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Admin_AclRule_topicPattern arginfo_class_RatchetRelay_TlsConfig_certFile
 
-#define arginfo_class_RatchetRelay_Admin_AclRule_actions arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Admin_AclRule_actions arginfo_class_RatchetRelay_Messaging_Message_headers
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Admin_AclChange___construct, 0, 0, 1)
 	ZEND_ARG_OBJ_INFO(0, table, RatchetRelay\\Admin\\AclTable, 0)
@@ -623,7 +632,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Cluster_Cluster_health arginfo_class_RatchetRelay_Cluster_ClusterInterface_health
 
-#define arginfo_class_RatchetRelay_Cluster_NodesInterface_list arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Cluster_NodesInterface_list arginfo_class_RatchetRelay_Messaging_Message_headers
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_NodesInterface_health, 0, 0, RatchetRelay\\Cluster\\\116odeHealth, 0)
 	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, node, RatchetRelay\\\116odeAddress, 1, "null")
@@ -649,7 +658,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Cluster_Nodes___construct arginfo_class_RatchetRelay_Messaging_MessageId___construct
 
-#define arginfo_class_RatchetRelay_Cluster_Nodes_list arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Cluster_Nodes_list arginfo_class_RatchetRelay_Messaging_Message_headers
 
 #define arginfo_class_RatchetRelay_Cluster_Nodes_health arginfo_class_RatchetRelay_Cluster_NodesInterface_health
 
@@ -699,7 +708,7 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_NodeHealth_state, 0, 0, RatchetRelay\\Cluster\\HealthState, 0)
 ZEND_END_ARG_INFO()
 
-#define arginfo_class_RatchetRelay_Cluster_NodeHealth_reasons arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Cluster_NodeHealth_reasons arginfo_class_RatchetRelay_Messaging_Message_headers
 
 #define arginfo_class_RatchetRelay_Cluster_NodeHealth_unknownReasonBits arginfo_class_RatchetRelay_NodeAddress_port
 
@@ -710,9 +719,9 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Cluster_ClusterHealth_worstState arginfo_class_RatchetRelay_Cluster_NodeHealth_state
 
-#define arginfo_class_RatchetRelay_Cluster_ClusterHealth_nodes arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Cluster_ClusterHealth_nodes arginfo_class_RatchetRelay_Messaging_Message_headers
 
-#define arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_list arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_list arginfo_class_RatchetRelay_Messaging_Message_headers
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_transferLeader, 0, 1, RatchetRelay\\Cluster\\\116odeInfo, 0)
 	ZEND_ARG_TYPE_INFO(0, group, IS_STRING, 0)
@@ -722,7 +731,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Cluster_DataGroups___construct arginfo_class_RatchetRelay_Messaging_MessageId___construct
 
-#define arginfo_class_RatchetRelay_Cluster_DataGroups_list arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Cluster_DataGroups_list arginfo_class_RatchetRelay_Messaging_Message_headers
 
 #define arginfo_class_RatchetRelay_Cluster_DataGroups_transferLeader arginfo_class_RatchetRelay_Cluster_DataGroupsInterface_transferLeader
 
@@ -748,11 +757,11 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_RatchetRelay_Cluster_DataGroupInfo_leader, 0, 0, RatchetRelay\\Cluster\\\116odeInfo, 1)
 ZEND_END_ARG_INFO()
 
-#define arginfo_class_RatchetRelay_Cluster_DataGroupInfo_members arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Cluster_DataGroupInfo_members arginfo_class_RatchetRelay_Messaging_Message_headers
 
-#define arginfo_class_RatchetRelay_Cluster_DataGroupInfo_voters arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Cluster_DataGroupInfo_voters arginfo_class_RatchetRelay_Messaging_Message_headers
 
-#define arginfo_class_RatchetRelay_Cluster_DataGroupInfo_learners arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Cluster_DataGroupInfo_learners arginfo_class_RatchetRelay_Messaging_Message_headers
 
 #define arginfo_class_RatchetRelay_Cluster_DataGroupInfo_topicCount arginfo_class_RatchetRelay_NodeAddress_port
 
@@ -760,7 +769,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Cluster_DataGroupInfo_zoneFilter arginfo_class_RatchetRelay_Admin_TopicOptions_group
 
-#define arginfo_class_RatchetRelay_Cluster_DataGroupInfo_tagFilters arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Cluster_DataGroupInfo_tagFilters arginfo_class_RatchetRelay_Messaging_Message_headers
 
 #define arginfo_class_RatchetRelay_Cluster_DataGroupInfo_isClusterGroup arginfo_class_RatchetRelay_Messaging_Delivery_isRedelivered
 
@@ -939,7 +948,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchema_rootMessage arginfo_class_RatchetRelay_TlsConfig_certFile
 
-#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchema_files arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchema_files arginfo_class_RatchetRelay_Messaging_Message_headers
 
 #if defined(HAVE_RATCHET_PROTOBUF)
 #define arginfo_class_RatchetRelay_Extension_Protobuf_CompiledSchema___construct arginfo_class_RatchetRelay_Extension_Protobuf_ProtobufSchemas___construct
@@ -982,7 +991,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Extension_Protobuf_MessageViolation_field arginfo_class_RatchetRelay_NodeAddress_port
 
-#define arginfo_class_RatchetRelay_Extension_Protobuf_MessageViolation_path arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Extension_Protobuf_MessageViolation_path arginfo_class_RatchetRelay_Messaging_Message_headers
 
 #define arginfo_class_RatchetRelay_Extension_Protobuf_MessageViolation_offset arginfo_class_RatchetRelay_NodeAddress_port
 
@@ -1055,7 +1064,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_RatchetRelay_Exception_FoundingIncompleteException_isRetryable arginfo_class_RatchetRelay_Messaging_Delivery_isRedelivered
 
-#define arginfo_class_RatchetRelay_Exception_FoundingIncompleteException_committedNodes arginfo_class_RatchetRelay_Messaging_Batch_deliveries
+#define arginfo_class_RatchetRelay_Exception_FoundingIncompleteException_committedNodes arginfo_class_RatchetRelay_Messaging_Message_headers
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_RatchetRelay_Exception_LeaderTransferFailedException___construct, 0, 0, 3)
 	ZEND_ARG_TYPE_INFO(0, message, IS_STRING, 0)
@@ -1142,6 +1151,7 @@ ZEND_METHOD(RatchetRelay_ServerLimits, transactionTimeoutMs);
 ZEND_METHOD(RatchetRelay_Messaging_Message, __construct);
 ZEND_METHOD(RatchetRelay_Messaging_Message, id);
 ZEND_METHOD(RatchetRelay_Messaging_Message, value);
+ZEND_METHOD(RatchetRelay_Messaging_Message, headers);
 ZEND_METHOD(RatchetRelay_Messaging_MessageId, __construct);
 ZEND_METHOD(RatchetRelay_Messaging_MessageId, random);
 ZEND_METHOD(RatchetRelay_Messaging_MessageId, fromParts);
@@ -1168,6 +1178,8 @@ ZEND_METHOD(RatchetRelay_Messaging_Delivery, messageId);
 ZEND_METHOD(RatchetRelay_Messaging_Delivery, value);
 ZEND_METHOD(RatchetRelay_Messaging_Delivery, schemaVersion);
 ZEND_METHOD(RatchetRelay_Messaging_Delivery, isRedelivered);
+ZEND_METHOD(RatchetRelay_Messaging_Delivery, headers);
+ZEND_METHOD(RatchetRelay_Messaging_Delivery, header);
 ZEND_METHOD(RatchetRelay_Messaging_Delivery, isTransactionStart);
 ZEND_METHOD(RatchetRelay_Messaging_Delivery, isTransactionEnd);
 ZEND_METHOD(RatchetRelay_Messaging_SeekPosition, __construct);
@@ -1512,6 +1524,7 @@ static const zend_function_entry class_RatchetRelay_Messaging_Message_methods[] 
 	ZEND_ME(RatchetRelay_Messaging_Message, __construct, arginfo_class_RatchetRelay_Messaging_Message___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Messaging_Message, id, arginfo_class_RatchetRelay_Messaging_Message_id, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Messaging_Message, value, arginfo_class_RatchetRelay_Messaging_Message_value, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Messaging_Message, headers, arginfo_class_RatchetRelay_Messaging_Message_headers, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -1554,6 +1567,8 @@ static const zend_function_entry class_RatchetRelay_Messaging_Delivery_methods[]
 	ZEND_ME(RatchetRelay_Messaging_Delivery, value, arginfo_class_RatchetRelay_Messaging_Delivery_value, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Messaging_Delivery, schemaVersion, arginfo_class_RatchetRelay_Messaging_Delivery_schemaVersion, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Messaging_Delivery, isRedelivered, arginfo_class_RatchetRelay_Messaging_Delivery_isRedelivered, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Messaging_Delivery, headers, arginfo_class_RatchetRelay_Messaging_Delivery_headers, ZEND_ACC_PUBLIC)
+	ZEND_ME(RatchetRelay_Messaging_Delivery, header, arginfo_class_RatchetRelay_Messaging_Delivery_header, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Messaging_Delivery, isTransactionStart, arginfo_class_RatchetRelay_Messaging_Delivery_isTransactionStart, ZEND_ACC_PUBLIC)
 	ZEND_ME(RatchetRelay_Messaging_Delivery, isTransactionEnd, arginfo_class_RatchetRelay_Messaging_Delivery_isTransactionEnd, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
@@ -2421,6 +2436,12 @@ static zend_class_entry *register_class_RatchetRelay_Messaging_Message(void)
 	zval property_value_default_value;
 	ZVAL_UNDEF(&property_value_default_value);
 	zend_declare_typed_property(class_entry, ZSTR_KNOWN(ZEND_STR_VALUE), &property_value_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+
+	zval property_headers_default_value;
+	ZVAL_UNDEF(&property_headers_default_value);
+	zend_string *property_headers_name = zend_string_init("headers", sizeof("headers") - 1, true);
+	zend_declare_typed_property(class_entry, property_headers_name, &property_headers_default_value, ZEND_ACC_PRIVATE|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_headers_name, true);
 
 	return class_entry;
 }

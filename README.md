@@ -13,7 +13,7 @@ the Ratchet wire protocol over TLS 1.3 with a client certificate.
 - Persistent connections: a PHP worker keeps its connection between requests.
 - Interfaces for every service, so code that uses the client can be tested with fakes.
 
-Not built yet: transactions, and message headers and keys. The API may still change before 1.0,
+Not built yet: transactions and message keys. The API may still change before 1.0,
 and so may `librr_client`: build the extension and the library from matching versions.
 
 ## What you need
@@ -122,6 +122,24 @@ if ($result === PublishResult::Duplicate) {
 
 `send()` waits until the server has committed the message.
 
+A message can carry up to 8 headers, name => value, which travel beside its value:
+
+```php
+<?php
+$message = new Message(MessageId::fromParts('order-1001'), '{"total": 42}', [
+    'trace-id' => '4bf92f3577b34da6',
+    'content-type' => 'application/json',
+]);
+```
+
+- A name is 1 to 32 bytes of letters, digits, `.`, `_` and `-`. Names that start with `rr.`, in
+  any case, are kept for the broker. A value is a string of any bytes, at most 512.
+- Headers keep their order. A name of digits alone, such as `'42'`, is an int key, as PHP makes
+  it; it is sent as the name `42`.
+- Header bytes do not count against the topic's maximum message size.
+- A header that breaks these rules throws a `ValueError` (a `TypeError` for a value that is not
+  a string) when the `Message` is made, so nothing is sent.
+
 ### Consuming
 
 ```php
@@ -145,7 +163,7 @@ while ($running) {
     }
 
     foreach ($batch->deliveries() as $delivery) {
-        handle($delivery->messageId(), $delivery->value());
+        handle($delivery->messageId(), $delivery->value(), $delivery->header('trace-id'));
     }
 
     $batch->ack();
@@ -182,8 +200,11 @@ subscription.
 - A subscription has a connection of its own, which is never persistent: it ends with `close()`, or
   when the subscription and its batches are gone. Consuming is meant for long-running CLI workers;
   in FPM a subscription ends with the request.
-- Each batch is copied into PHP, so it stays valid after the next `take()`. Message headers and
-  keys are not delivered yet, nor transactions.
+- Each batch is copied into PHP, so it stays valid after the next `take()`. Message keys are not
+  delivered yet, nor transactions.
+- `$delivery->headers()` returns the headers of a message, name => value, in the order they were
+  sent. `$delivery->header($name)` returns the value of one header, or null. Names are compared
+  byte for byte, so case matters.
 
 ### Administration
 
