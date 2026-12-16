@@ -1,4 +1,4 @@
-/* The value classes: TlsConfig, NodeAddress, ServerLimits, Message and MessageId. */
+/* The value classes: TlsConfig, NodeAddress, ServerLimits, OutgoingMessage and MessageId. */
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
@@ -378,9 +378,9 @@ static bool header_name_is_brokers(const zend_string *name)
 	                               prefix) == 0;
 }
 
-/* Message */
+/* OutgoingMessage */
 
-ZEND_METHOD(RatchetRelay_Messaging_Message, __construct)
+ZEND_METHOD(RatchetRelay_Messaging_OutgoingMessage, __construct)
 {
 	zval *id;
 	zend_string *value;
@@ -452,9 +452,9 @@ ZEND_METHOD(RatchetRelay_Messaging_Message, __construct)
 
 	zend_object *this = Z_OBJ_P(ZEND_THIS);
 
-	zend_update_property(ratchet_ce_message, this, ZEND_STRL("id"), id);
-	zend_update_property_str(ratchet_ce_message, this, ZEND_STRL("value"), value);
-	zend_update_property(ratchet_ce_message, this, ZEND_STRL("headers"), &list);
+	zend_update_property(ratchet_ce_outgoing_message, this, ZEND_STRL("id"), id);
+	zend_update_property_str(ratchet_ce_outgoing_message, this, ZEND_STRL("value"), value);
+	zend_update_property(ratchet_ce_outgoing_message, this, ZEND_STRL("headers"), &list);
 	zval_ptr_dtor(&list);
 }
 
@@ -767,9 +767,9 @@ RATCHET_ACCESSOR(RatchetRelay_ServerLimits, transactionMaxMessages, "transaction
 RATCHET_ACCESSOR(RatchetRelay_ServerLimits, transactionTimeoutMs, "transactionTimeoutMs")
 RATCHET_ACCESSOR(RatchetRelay_ServerLimits, maxInFlight, "maxInFlight")
 
-RATCHET_ACCESSOR(RatchetRelay_Messaging_Message, id, "id")
-RATCHET_ACCESSOR(RatchetRelay_Messaging_Message, value, "value")
-RATCHET_ACCESSOR(RatchetRelay_Messaging_Message, headers, "headers")
+RATCHET_ACCESSOR(RatchetRelay_Messaging_OutgoingMessage, id, "id")
+RATCHET_ACCESSOR(RatchetRelay_Messaging_OutgoingMessage, value, "value")
+RATCHET_ACCESSOR(RatchetRelay_Messaging_OutgoingMessage, headers, "headers")
 
 RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_SchemaVersion, version, "version")
 RATCHET_ACCESSOR(RatchetRelay_Extension_Protobuf_SchemaVersion, state, "state")

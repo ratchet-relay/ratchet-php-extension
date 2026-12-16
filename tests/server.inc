@@ -30,9 +30,9 @@ function ratchet_test_client(bool $persistent = true): RatchetRelay\Client
     );
 }
 
-function ratchet_test_message(string $value): RatchetRelay\Messaging\Message
+function ratchet_test_message(string $value): RatchetRelay\Messaging\OutgoingMessage
 {
-    return new RatchetRelay\Messaging\Message(RatchetRelay\Messaging\MessageId::random(), $value);
+    return new RatchetRelay\Messaging\OutgoingMessage(RatchetRelay\Messaging\MessageId::random(), $value);
 }
 
 /*

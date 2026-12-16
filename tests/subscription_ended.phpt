@@ -14,7 +14,7 @@ require __DIR__ . '/server.inc';
 use RatchetRelay\Admin\{AclAction, AclChange};
 use RatchetRelay\Client;
 use RatchetRelay\Exception\{ServerException, SubscriptionEndedException};
-use RatchetRelay\Messaging\{Batch, Delivery, SeekPosition};
+use RatchetRelay\Messaging\{Batch, IncomingMessage, SeekPosition};
 
 function attempt(callable $f): void
 {
@@ -32,7 +32,7 @@ function attempt(callable $f): void
 
 function show(?Batch $batch): void
 {
-    echo $batch === null ? 'no batch' : implode(' ', array_map(fn(Delivery $d) => $d->sequence() . '=' . $d->value(), $batch->deliveries())), "\n";
+    echo $batch === null ? 'no batch' : implode(' ', array_map(fn(IncomingMessage $d) => $d->sequence() . '=' . $d->value(), $batch->messages())), "\n";
 }
 
 $admin = ratchet_test_client(persistent: false);

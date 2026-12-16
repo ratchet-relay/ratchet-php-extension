@@ -1,5 +1,5 @@
 --TEST--
-Subscriptions: take, the deliveries, ack and resume, ackTo, the take() timeout, and bad arguments
+Subscriptions: take, the messages, ack and resume, ackTo, the take() timeout, and bad arguments
 --EXTENSIONS--
 ratchet
 --SKIPIF--
@@ -12,7 +12,7 @@ ratchet_test_skip();
 require __DIR__ . '/server.inc';
 
 use RatchetRelay\Exception\{ServerException, SubscriptionEndedException};
-use RatchetRelay\Messaging\{Batch, Delivery, MessageId, SubscribeOptions};
+use RatchetRelay\Messaging\{Batch, IncomingMessage, MessageId, SubscribeOptions};
 
 function attempt(callable $f): void
 {
@@ -34,7 +34,7 @@ function show(?Batch $batch): void
         return;
     }
 
-    echo implode(' ', array_map(fn(Delivery $d) => $d->sequence() . '=' . $d->value(), $batch->deliveries())), "\n";
+    echo implode(' ', array_map(fn(IncomingMessage $d) => $d->sequence() . '=' . $d->value(), $batch->messages())), "\n";
 }
 
 $client = ratchet_test_client(persistent: false);
@@ -49,17 +49,17 @@ var_dump($sub->topic(), $sub->name());
 $batch = $sub->take(5000);
 show($batch);
 
-$d = $batch->deliveries()[0];
+$d = $batch->messages()[0];
 var_dump($d->messageId()->equals($ids[0]), $d->schemaVersion(), $d->isRedelivered(), $d->isTransactionStart(), $d->isTransactionEnd());
 $time = $d->commitTime();
 var_dump($time instanceof DateTimeImmutable, $time->getTimezone()->getName(), $time >= $before->modify('-1 second'), $time <= $after->modify('+1 second'));
 // To the microsecond: the commit times of the messages differ.
-var_dump($batch->deliveries()[1]->commitTime() > $time);
+var_dump($batch->messages()[1]->commitTime() > $time);
 
 echo "the batch stays valid after the next take\n";
 $next = $sub->take(5000);
 show($next);
-var_dump($next->deliveries()[0]->value() === '', $next->deliveries()[0]->messageId()->equals($ids[3]));
+var_dump($next->messages()[0]->value() === '', $next->messages()[0]->messageId()->equals($ids[3]));
 show($batch);
 
 echo "ack, close, and resume after the ack\n";
@@ -73,7 +73,7 @@ $sub->close();
 $sub = $client->subscribe($topic, 'consume');
 $again = $sub->take(5000);
 show($again);
-var_dump($again->deliveries()[0]->isRedelivered());
+var_dump($again->messages()[0]->isRedelivered());
 
 echo "ackTo acks part of a batch\n";
 attempt(fn() => $again->ackTo(3));

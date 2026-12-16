@@ -11,7 +11,7 @@ ratchet_test_skip();
 <?php
 require __DIR__ . '/server.inc';
 
-use RatchetRelay\Messaging\{Delivery, Message, MessageId};
+use RatchetRelay\Messaging\{IncomingMessage, MessageId, OutgoingMessage};
 
 $client = ratchet_test_client(persistent: false);
 $topic = ratchet_test_fresh_topic($client, 'php-sub-headers');
@@ -22,13 +22,13 @@ for ($i = 0; $i < 8; $i++) {
 }
 
 $messages = [
-    new Message(MessageId::fromParts('headers', '1'), 'none'),
-    new Message(MessageId::fromParts('headers', '2'), 'some', [
+    new OutgoingMessage(MessageId::fromParts('headers', '1'), 'none'),
+    new OutgoingMessage(MessageId::fromParts('headers', '2'), 'some', [
         'trace-id' => 'abc',
         'Kind' => '',
         '42' => "\0bytes\xff",
     ]),
-    new Message(MessageId::fromParts('headers', '3'), '', $full),
+    new OutgoingMessage(MessageId::fromParts('headers', '3'), '', $full),
 ];
 
 foreach ($messages as $m) {
@@ -36,19 +36,19 @@ foreach ($messages as $m) {
 }
 
 $sub = $client->subscribe($topic, 'headers');
-$deliveries = [];
-while (count($deliveries) < 3 && ($batch = $sub->take(5000)) !== null) {
-    array_push($deliveries, ...$batch->deliveries());
+$messages = [];
+while (count($messages) < 3 && ($batch = $sub->take(5000)) !== null) {
+    array_push($messages, ...$batch->messages());
     $batch->ack();
 }
 
-[$none, $some, $all] = $deliveries;
+[$none, $some, $all] = $messages;
 var_dump($none->headers(), $none->header('trace-id'));
 var_dump(array_map('bin2hex', $some->headers()));
 var_dump($some->header('trace-id'), $some->header('Kind'), $some->header('kind'), bin2hex($some->header('42')), $some->header('missing'));
 var_dump($all->headers() === $full);
 
-// The array returned is a copy: changing it changes nothing in the delivery.
+// The array returned is a copy: changing it changes nothing in the message.
 $list = $some->headers();
 $list['extra'] = 'x';
 var_dump(count($some->headers()));

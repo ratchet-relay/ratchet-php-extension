@@ -92,9 +92,9 @@ RatchetRelay\Extension\Protobuf\SchemaState
 RatchetRelay\Extension\Protobuf\SchemaVersion
 RatchetRelay\Extension\Protobuf\ViolationCode
 RatchetRelay\Messaging\Batch
-RatchetRelay\Messaging\Delivery
-RatchetRelay\Messaging\Message
+RatchetRelay\Messaging\IncomingMessage
 RatchetRelay\Messaging\MessageId
+RatchetRelay\Messaging\OutgoingMessage
 RatchetRelay\Messaging\PublishResult
 RatchetRelay\Messaging\SeekPosition
 RatchetRelay\Messaging\StartPosition

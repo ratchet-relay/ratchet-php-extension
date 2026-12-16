@@ -1,5 +1,5 @@
 /*
- * RatchetRelay\Messaging\Subscription, and the Batch, Delivery, SeekPosition and SubscribeOptions
+ * RatchetRelay\Messaging\Subscription, and the Batch, IncomingMessage, SeekPosition and SubscribeOptions
  * around it: consuming, on the consumer of librr_client.
  */
 
@@ -279,9 +279,9 @@ static bool subscribe_options_read(zval *options, rrc_consumer_options_t *out)
 	return true;
 }
 
-/* Delivery */
+/* IncomingMessage */
 
-typedef struct ratchet_delivery {
+typedef struct ratchet_incoming_message {
 	uint64_t sequence;
 	uint64_t commit_time_us;
 	uint32_t schema_version;
@@ -292,29 +292,29 @@ typedef struct ratchet_delivery {
 	zend_string *value;
 	zend_array *headers; /* name => value, the empty array when there are none */
 	zend_object std;
-} ratchet_delivery_t;
+} ratchet_incoming_message_t;
 
-static zend_object_handlers delivery_handlers;
+static zend_object_handlers incoming_message_handlers;
 
-static ratchet_delivery_t *delivery_from(zend_object *obj)
+static ratchet_incoming_message_t *incoming_message_from(zend_object *obj)
 {
-	return (ratchet_delivery_t *) ((char *) obj - offsetof(ratchet_delivery_t, std));
+	return (ratchet_incoming_message_t *) ((char *) obj - offsetof(ratchet_incoming_message_t, std));
 }
 
-static zend_object *delivery_create(zend_class_entry *ce)
+static zend_object *incoming_message_create(zend_class_entry *ce)
 {
-	ratchet_delivery_t *d = zend_object_alloc(sizeof(ratchet_delivery_t), ce);
+	ratchet_incoming_message_t *d = zend_object_alloc(sizeof(ratchet_incoming_message_t), ce);
 
 	zend_object_std_init(&d->std, ce);
 	object_properties_init(&d->std, ce);
-	d->std.handlers = &delivery_handlers;
+	d->std.handlers = &incoming_message_handlers;
 
 	return &d->std;
 }
 
-static void delivery_free(zend_object *obj)
+static void incoming_message_free(zend_object *obj)
 {
-	ratchet_delivery_t *d = delivery_from(obj);
+	ratchet_incoming_message_t *d = incoming_message_from(obj);
 
 	if (d->value != NULL) {
 		zend_string_release(d->value);
@@ -327,12 +327,12 @@ static void delivery_free(zend_object *obj)
 	zend_object_std_dtor(obj);
 }
 
-/* A Delivery with a copy of a message of the library. */
-static void delivery_new(zval *rv, const rrc_message_t *m)
+/* An IncomingMessage with a copy of a message of the library. */
+static void incoming_message_new(zval *rv, const rrc_message_t *m)
 {
-	object_init_ex(rv, ratchet_ce_delivery);
+	object_init_ex(rv, ratchet_ce_incoming_message);
 
-	ratchet_delivery_t *d = delivery_from(Z_OBJ_P(rv));
+	ratchet_incoming_message_t *d = incoming_message_from(Z_OBJ_P(rv));
 
 	d->sequence = m->sequence;
 	d->commit_time_us = m->commit_time_us;
@@ -381,9 +381,9 @@ static void commit_time_new(zval *rv, uint64_t us)
 	php_date_initialize(Z_PHPDATE_P(rv), at, (size_t) len, NULL, NULL, 0);
 }
 
-static HashTable *delivery_debug_info(zend_object *obj, int *is_temp)
+static HashTable *incoming_message_debug_info(zend_object *obj, int *is_temp)
 {
-	const ratchet_delivery_t *d = delivery_from(obj);
+	const ratchet_incoming_message_t *d = incoming_message_from(obj);
 	HashTable *ht = zend_new_array(8);
 	zval zv;
 
@@ -410,44 +410,44 @@ static HashTable *delivery_debug_info(zend_object *obj, int *is_temp)
 	return ht;
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_Delivery, __construct)
+ZEND_METHOD(RatchetRelay_Messaging_IncomingMessage, __construct)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_Delivery, sequence)
+ZEND_METHOD(RatchetRelay_Messaging_IncomingMessage, sequence)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	RETURN_LONG((zend_long) delivery_from(Z_OBJ_P(ZEND_THIS))->sequence);
+	RETURN_LONG((zend_long) incoming_message_from(Z_OBJ_P(ZEND_THIS))->sequence);
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_Delivery, commitTime)
+ZEND_METHOD(RatchetRelay_Messaging_IncomingMessage, commitTime)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	commit_time_new(return_value, delivery_from(Z_OBJ_P(ZEND_THIS))->commit_time_us);
+	commit_time_new(return_value, incoming_message_from(Z_OBJ_P(ZEND_THIS))->commit_time_us);
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_Delivery, messageId)
+ZEND_METHOD(RatchetRelay_Messaging_IncomingMessage, messageId)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	ratchet_message_id_new(return_value, delivery_from(Z_OBJ_P(ZEND_THIS))->message_id);
+	ratchet_message_id_new(return_value, incoming_message_from(Z_OBJ_P(ZEND_THIS))->message_id);
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_Delivery, value)
+ZEND_METHOD(RatchetRelay_Messaging_IncomingMessage, value)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	RETURN_STR_COPY(delivery_from(Z_OBJ_P(ZEND_THIS))->value);
+	RETURN_STR_COPY(incoming_message_from(Z_OBJ_P(ZEND_THIS))->value);
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_Delivery, headers)
+ZEND_METHOD(RatchetRelay_Messaging_IncomingMessage, headers)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	zend_array *headers = delivery_from(Z_OBJ_P(ZEND_THIS))->headers;
+	zend_array *headers = incoming_message_from(Z_OBJ_P(ZEND_THIS))->headers;
 
 	/* The shared empty array is immutable: it must not be returned as a counted one. */
 	if (zend_hash_num_elements(headers) == 0) {
@@ -458,7 +458,7 @@ ZEND_METHOD(RatchetRelay_Messaging_Delivery, headers)
 	RETURN_ARR(headers);
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_Delivery, header)
+ZEND_METHOD(RatchetRelay_Messaging_IncomingMessage, header)
 {
 	zend_string *name;
 
@@ -466,7 +466,7 @@ ZEND_METHOD(RatchetRelay_Messaging_Delivery, header)
 		Z_PARAM_STR(name)
 	ZEND_PARSE_PARAMETERS_END();
 
-	zval *value = zend_symtable_find(delivery_from(Z_OBJ_P(ZEND_THIS))->headers, name);
+	zval *value = zend_symtable_find(incoming_message_from(Z_OBJ_P(ZEND_THIS))->headers, name);
 
 	if (value == NULL) {
 		RETURN_NULL();
@@ -475,32 +475,32 @@ ZEND_METHOD(RatchetRelay_Messaging_Delivery, header)
 	RETURN_COPY(value);
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_Delivery, schemaVersion)
+ZEND_METHOD(RatchetRelay_Messaging_IncomingMessage, schemaVersion)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	RETURN_LONG(delivery_from(Z_OBJ_P(ZEND_THIS))->schema_version);
+	RETURN_LONG(incoming_message_from(Z_OBJ_P(ZEND_THIS))->schema_version);
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_Delivery, isRedelivered)
+ZEND_METHOD(RatchetRelay_Messaging_IncomingMessage, isRedelivered)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	RETURN_BOOL(delivery_from(Z_OBJ_P(ZEND_THIS))->redelivered);
+	RETURN_BOOL(incoming_message_from(Z_OBJ_P(ZEND_THIS))->redelivered);
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_Delivery, isTransactionStart)
+ZEND_METHOD(RatchetRelay_Messaging_IncomingMessage, isTransactionStart)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	RETURN_BOOL(delivery_from(Z_OBJ_P(ZEND_THIS))->txn_first);
+	RETURN_BOOL(incoming_message_from(Z_OBJ_P(ZEND_THIS))->txn_first);
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_Delivery, isTransactionEnd)
+ZEND_METHOD(RatchetRelay_Messaging_IncomingMessage, isTransactionEnd)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	RETURN_BOOL(delivery_from(Z_OBJ_P(ZEND_THIS))->txn_last);
+	RETURN_BOOL(incoming_message_from(Z_OBJ_P(ZEND_THIS))->txn_last);
 }
 
 /* Subscription */
@@ -937,7 +937,7 @@ bool ratchet_subscription_open(zval *rv, const ratchet_dial_t *dial, zend_string
 /* Batch */
 
 typedef struct ratchet_batch {
-	zval deliveries;           /* the Delivery objects, in sequence order */
+	zval messages;             /* the IncomingMessage objects, in sequence order */
 	zend_object *subscription; /* a reference: the ack goes through it */
 	uint32_t open;             /* the open of the subscription that the batch came from */
 	rrc_batch_t batch;         /* for the ack; its messages are not kept */
@@ -958,7 +958,7 @@ static zend_object *batch_create(zend_class_entry *ce)
 	zend_object_std_init(&b->std, ce);
 	object_properties_init(&b->std, ce);
 	b->std.handlers = &batch_handlers;
-	ZVAL_EMPTY_ARRAY(&b->deliveries);
+	ZVAL_EMPTY_ARRAY(&b->messages);
 
 	return &b->std;
 }
@@ -967,7 +967,7 @@ static void batch_free(zend_object *obj)
 {
 	ratchet_batch_t *b = batch_from(obj);
 
-	zval_ptr_dtor(&b->deliveries);
+	zval_ptr_dtor(&b->messages);
 
 	if (b->subscription != NULL) {
 		OBJ_RELEASE(b->subscription);
@@ -982,8 +982,8 @@ static HashTable *batch_debug_info(zend_object *obj, int *is_temp)
 	HashTable *ht = zend_new_array(1);
 
 	*is_temp = 1;
-	Z_TRY_ADDREF(b->deliveries);
-	zend_hash_str_update(ht, ZEND_STRL("deliveries"), &b->deliveries);
+	Z_TRY_ADDREF(b->messages);
+	zend_hash_str_update(ht, ZEND_STRL("messages"), &b->messages);
 
 	return ht;
 }
@@ -1001,13 +1001,13 @@ static void batch_new(zval *rv, ratchet_subscription_t *s, const rrc_batch_t *in
 	b->subscription = &s->std;
 	GC_ADDREF(&s->std);
 
-	array_init_size(&b->deliveries, (uint32_t) in->count);
+	array_init_size(&b->messages, (uint32_t) in->count);
 
 	for (size_t i = 0; i < in->count; i++) {
 		zval d;
 
-		delivery_new(&d, &in->messages[i]);
-		add_next_index_zval(&b->deliveries, &d);
+		incoming_message_new(&d, &in->messages[i]);
+		add_next_index_zval(&b->messages, &d);
 	}
 }
 
@@ -1038,11 +1038,11 @@ ZEND_METHOD(RatchetRelay_Messaging_Batch, __construct)
 	ZEND_PARSE_PARAMETERS_NONE();
 }
 
-ZEND_METHOD(RatchetRelay_Messaging_Batch, deliveries)
+ZEND_METHOD(RatchetRelay_Messaging_Batch, messages)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 
-	RETURN_COPY(&batch_from(Z_OBJ_P(ZEND_THIS))->deliveries);
+	RETURN_COPY(&batch_from(Z_OBJ_P(ZEND_THIS))->messages);
 }
 
 ZEND_METHOD(RatchetRelay_Messaging_Batch, ack)
@@ -1381,12 +1381,12 @@ void ratchet_consumer_minit(void)
 	batch_handlers.clone_obj = NULL;
 	batch_handlers.get_debug_info = batch_debug_info;
 
-	ratchet_ce_delivery->create_object = delivery_create;
-	memcpy(&delivery_handlers, &std_object_handlers, sizeof(zend_object_handlers));
-	delivery_handlers.offset = offsetof(ratchet_delivery_t, std);
-	delivery_handlers.free_obj = delivery_free;
-	delivery_handlers.clone_obj = NULL;
-	delivery_handlers.get_debug_info = delivery_debug_info;
+	ratchet_ce_incoming_message->create_object = incoming_message_create;
+	memcpy(&incoming_message_handlers, &std_object_handlers, sizeof(zend_object_handlers));
+	incoming_message_handlers.offset = offsetof(ratchet_incoming_message_t, std);
+	incoming_message_handlers.free_obj = incoming_message_free;
+	incoming_message_handlers.clone_obj = NULL;
+	incoming_message_handlers.get_debug_info = incoming_message_debug_info;
 
 	ratchet_ce_seek_position->create_object = seek_position_create;
 	memcpy(&seek_position_handlers, &std_object_handlers, sizeof(zend_object_handlers));

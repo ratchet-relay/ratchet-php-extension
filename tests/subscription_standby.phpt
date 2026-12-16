@@ -12,7 +12,7 @@ ratchet_test_skip();
 require __DIR__ . '/server.inc';
 
 use RatchetRelay\Exception\ServerException;
-use RatchetRelay\Messaging\{Batch, Delivery, SeekPosition, StartPosition, SubscribeOptions};
+use RatchetRelay\Messaging\{Batch, IncomingMessage, SeekPosition, StartPosition, SubscribeOptions};
 
 function attempt(callable $f): void
 {
@@ -28,7 +28,7 @@ function attempt(callable $f): void
 
 function show(?Batch $batch): void
 {
-    echo $batch === null ? 'no batch' : implode(' ', array_map(fn(Delivery $d) => $d->sequence() . '=' . $d->value(), $batch->deliveries())), "\n";
+    echo $batch === null ? 'no batch' : implode(' ', array_map(fn(IncomingMessage $d) => $d->sequence() . '=' . $d->value(), $batch->messages())), "\n";
 }
 
 $client = ratchet_test_client(persistent: false);

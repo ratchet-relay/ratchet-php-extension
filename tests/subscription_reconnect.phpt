@@ -13,7 +13,7 @@ require __DIR__ . '/server.inc';
 
 use RatchetRelay\Client;
 use RatchetRelay\Exception\{ConnectionException, ServerException, SubscriptionEndedException};
-use RatchetRelay\Messaging\{Batch, Delivery, SeekPosition, StartPosition, SubscribeOptions};
+use RatchetRelay\Messaging\{Batch, IncomingMessage, SeekPosition, StartPosition, SubscribeOptions};
 
 function attempt(callable $f): void
 {
@@ -29,7 +29,7 @@ function attempt(callable $f): void
 
 function show(?Batch $batch): void
 {
-    echo $batch === null ? 'no batch' : implode(' ', array_map(fn(Delivery $d) => $d->sequence() . '=' . $d->value(), $batch->deliveries())), "\n";
+    echo $batch === null ? 'no batch' : implode(' ', array_map(fn(IncomingMessage $d) => $d->sequence() . '=' . $d->value(), $batch->messages())), "\n";
 }
 
 /* Run a call, and say whether it took about the time expected: not less, and not much more. */
